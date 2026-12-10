@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Status & session summary (2026-10-25)
+## Status & session summary (2026-12-10)
 
 > Full handoff: see **`AGENTS.md`** (written for any coding agent: Claude Code, Devin, Codex, etc.).
 > User docs: `docs/guides/MANUAL.md`, `README.md`, `docs/guides/DEPLOY-AWS.md`.
@@ -20,9 +20,29 @@ is feature-complete and tested; since 2026-09 the active work is the **APIP pape
 - `papers/apip/latex/APIP_6page.tex` at commit `bf572bd` (2026-09-15) — its source.
   **Do not edit the submitted PDF; edit the `.tex` on the camera-ready branch.**
 
-**Next step: camera-ready, due 2026-11-01.** De-anonymize the author block, apply the
-reviewer-driven edits, re-check the IEEE camera-ready checklist, save the final PDF as
-`papers/apip/submissions/ICA2026_paper_238_camera_ready.pdf`.
+**Camera-ready: done** (commit `885c6bf`, 2026-11-01). The final PDF is
+`papers/apip/submissions/ICA2026_paper_238_camera_ready.pdf`, byte-identical to
+`papers/apip/latex/APIP_6page.pdf`; its source is `APIP_6page.tex` as of `98178c9`.
+
+**Current work (2026-12-10): preparing the conference talk** (ICA 2026, Kumamoto, Dec 14–17).
+Prep material is in **`papers/apip/talk_prep/`**, built from the camera-ready only:
+- `study_guide.html` — offline page: paper map by PDF page, paragraph cards, section briefs,
+  flashcard drill (progress in localStorage), numbers sheet.
+- `01_paragraph_digest.md` — every paragraph/table/figure: ID, page, opening words, 2-sentence summary.
+- `02_section_briefs_and_questions.md` — 3–5 paragraph brief per section + 59 likely questions
+  with suggested answers, paragraph pointers, asker type, difficulty, 🔁 (reviewer raised it),
+  ⚠ (paper doesn't fully support the answer: prepare before the talk).
+- `03_numbers_cheatsheet.md`, `README.md`.
+- Content lives in `talk_prep/data/{paragraphs,sections,numbers}.json`; **edit the JSON, then run
+  `python3 scripts/papers/apip/build_talk_prep.py`** (it validates refs and regenerates all files).
+  Do not hand-edit the generated `.md`/`.html`.
+- Paragraph IDs: `§V-B ¶5` = 5th paragraph of subsection V-B; lead-ins are `§IV ¶1`, `§V ¶1`;
+  floats are Table I–III, Fig. 1. JSON ids use `V-B.5`, `T-II`, `F-1`, `ABS.1`, `AID.1`.
+- Open ⚠ items for the author: Tier 3 mechanism in the tool-misuse cell, run count behind the
+  75% false-breach figure, judge-vs-human check, harness release answer, harness verification
+  examples, re-check of 2026 arXiv refs.
+- Possible next steps: slide deck for the talk (existing: `papers/apip/deck/`), speaker script,
+  timing plan.
 
 **Latest paper version:** `papers/apip/latex/APIP_6page.tex` → `APIP_6page.pdf` (6 pages, IEEE
 conference format). It is a self-contained single `.tex` file with an inline `thebibliography`;
