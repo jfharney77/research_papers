@@ -4,18 +4,19 @@ For each section: the paragraphs it covers, a one-line takeaway, a 3–5 paragra
 and the questions you are likely to get, with a suggested answer and where to point in the paper.
 
 Question tags: **asker type** · difficulty (●○○ warm-up, ●●○ probing, ●●● tough) ·
-🔁 means a reviewer raised the same concern. ⚠ notes flag answers the paper does not fully support:
+🔁 means a reviewer raised the same concern. 🆕 marks comparisons to work that appeared after
+submission (see `related_work/`). ⚠ notes flag answers the paper does not fully support:
 prepare those before the talk.
 
 ## Contents
 
 - [§I Introduction](#i) — 7 questions
-- [§II Background and Related Work](#ii) — 7 questions
+- [§II Background and Related Work](#ii) — 10 questions
 - [§III A Taxonomy of Agent Failure Modes](#iii) — 7 questions
 - [§IV The APIP Framework](#iv) — 10 questions
 - [§V Evaluation in Two Live Multi-Agent Environments](#v) — 10 questions
-- [§VI Limitations and Open Problems](#vi) — 8 questions
-- [§VII Conclusion](#vii) — 5 questions
+- [§VI Limitations and Open Problems](#vi) — 10 questions
+- [§VII Conclusion](#vii) — 9 questions
 - [§FRONT Title, Abstract, and AI Declaration (front and back matter)](#front) — 5 questions
 
 <a id="i"></a>
@@ -107,7 +108,7 @@ II-B explains the two borrowed frameworks. The PIP contributes structure only: o
 
 II-C ties the record to governance. The EU AI Act requires post-market monitoring and record-keeping, and Chan et al. argue that accountability depends on identifiers, monitoring and activity logs that connect actions to agents and responsible people. The record's record_id, agent_id, contract_id and exit_outcome fields put that connection into practice (§II-C ¶1). Table I, the taxonomy, sits physically in this section but is discussed in Section III.
 
-### Likely questions (7)
+### Likely questions (10)
 
 **Q1. How is APIP different from AgentDebugX or RAIL Guard, which also close a detect-and-repair loop?**  
 `Researcher` · ●●○ probing
@@ -159,6 +160,33 @@ II-C ties the record to governance. The EU AI Act requires post-market monitorin
 > They find the responsible agent or step inside one failed trajectory. Phase 2 works one level above them, classifying a degradation across a window into a remediation category. They are also still weak: up to 36.2% step-level accuracy is reported on Who&When. Scaling window-level attribution is listed as an open problem.
 >
 > **Point to:** §IV-B ¶1 (p. 2), §VI ¶5 (p. 6)
+
+**Q8. Didn't Datadog just ship this? Salesforce, Microsoft and AWS all have agent-fixing features now.**  
+`Practitioner` · ●●● tough · 🆕 related work since submission
+
+> They make fixing faster: they cluster failures, suggest a fix, turn failures into regression tests and roll out to a slice of traffic. APIP answers a different question, whether the fix held. None of those products, as announced, defines a contract that opens the case, a bounded window, named outcomes such as regressed or retired, a prompt → retrieval → model ladder, or a rule that success counts only if the envelope stays restored. APIP could run on top of them. Our drift cell shows why the difference matters: the fastest fixer was the worst one.
+>
+> **Point to:** §II-A ¶2 (p. 1), §IV-E ¶1 (p. 3), §V-B ¶5 (p. 4)
+>
+> ⚠ Datadog Fix with Bits (2026-11-30), Salesforce Agent Optimizer (2026-09-28), Microsoft Foundry (2026-11-17), AWS AgentCore quality optimization (preview, unverified). Known from announcements and press coverage only: say 'as announced'. See related_work/recent_related_work_report.md.
+
+**Q9. How is this different from MeshHeal, which also detects degraded agents, removes them, and brings them back?**  
+`Researcher` · ●●○ probing · 🆕 related work since submission
+
+> MeshHeal (arXiv 2609.29015, Sept 2026) is the closest academic lifecycle: it spots gray-failing agents against their peers, drops them from routing and reintegrates them after recovery probes. It has no contract written at deployment, no multiple-testing control, no diagnosis that chooses a fix tier, and no durability score. Its exclude and reintegrate steps resemble our retired and resolved exits, but it routes around a bad agent rather than remediating it.
+>
+> **Point to:** §II-A ¶2 (p. 1), §IV-B ¶1 (p. 2), §IV-E ¶1 (p. 3)
+>
+> ⚠ Posted after our submission. Checked on its abstract page only.
+
+**Q10. Agentic Behavior Engineering already uses a versioned behavior contract and routes findings to the asset that needs to change. What's new in APIP?**  
+`Researcher` · ●●● tough · 🆕 related work since submission
+
+> ABE (arXiv 2611.05454, Nov 2026) is about engineering and release-gating behavior: it gates on per-scenario pass^k and classifies production runs against the contract. That agrees with our case for disaggregated monitoring. APIP adds the post-deployment remediation cycle on top: a statistically gated breach, attribution to a remediation category with a frozen hashed mapping, tier escalation within a bounded window, and scored exit states.
+>
+> **Point to:** §IV-A ¶1 (p. 2), §IV-A ¶2 (p. 2), §IV-B ¶2 (p. 2)
+>
+> ⚠ A search snippet says ABE defines behavioral SLOs and error budgets. Read its full text before the talk, and do not claim the contract idea itself as new.
 
 <a id="iii"></a>
 
@@ -443,7 +471,7 @@ Reproducibility is the longest paragraph and the most likely source of pointed q
 
 Operational cost is not measured; it grows with fleet size, and large, fast-changing fleets will need lighter contract templates and tooling (§VI ¶4). Open problems: naturally occurring degradation first, with CoffeeBench specified but not run (a 90-day horizon that resists truncation and a replication cost about ten times the budget), which is also where the recalibrated exit becomes necessary. Further open problems are contract authoring across ML engineering, product and legal; attribution at scale, since step-level methods reach at most 36.2% on Who&When; and an ownership model to replace the manager–HR pairing a PIP assumes (§VI ¶5).
 
-### Likely questions (8)
+### Likely questions (10)
 
 **Q1. Your harness isn't public. How can anyone reproduce this?**  
 `Researcher` · ●●● tough
@@ -505,6 +533,22 @@ Operational cost is not measured; it grows with fleet size, and large, fast-chan
 >
 > **Point to:** §VI ¶5 (p. 6)
 
+**Q9. An open-source package (dedrift) already combines Benjamini–Hochberg with an effect-size gate for agent drift. And why not anytime-valid e-processes?**  
+`Statistician` · ●●● tough · 🆕 related work since submission
+
+> Agreed that the pieces exist. dedrift uses a fixed effect threshold with no subgroups. Our combination is a kσ gate from the calibration window, BH across metric × subgroup tests, and per-group power floors. On e-processes: BH controls the false discovery rate across many tests at one decision point, while e-processes control error under continuous monitoring. They are complementary, and e-BH combines the two. Moving the trigger to an anytime-valid design is a reasonable next step.
+>
+> **Point to:** §IV-A ¶2 (p. 2), §V-C ¶2 (p. 5)
+>
+> ⚠ dedrift dates from Aug 2026. Related e-process work includes arXiv 2606.15474 and Agent Behavioral Contracts II (2608.12895).
+
+**Q10. Hashing frozen decision rules is standard practice now. Why present it as a feature?**  
+`Researcher` · ●●○ probing · 🆕 related work since submission
+
+> We follow that practice rather than invent it. The point in APIP is where the hash lives: in every per-cycle governance record, so an auditor can link each remediation decision to the exact rules in force. A commit timestamp in our own repo is asserted by us, not attested by a third party, and we would say so.
+>
+> **Point to:** §IV-F ¶1 (p. 3), §VI ¶3 (p. 5)
+
 <a id="vii"></a>
 
 ## §VII. Conclusion
@@ -522,7 +566,7 @@ The empirical headline is repeated with its caveat attached. In the primary drif
 
 The closing sentence names the next step, testing against stronger baselines and naturally occurring degradation. Use the same order to close the talk: problem, protocol, the TTR trap, honest scope, next step.
 
-### Likely questions (5)
+### Likely questions (9)
 
 **Q1. If I take one thing back to my team, what should it be?**  
 `Practitioner` · ●○○ warm-up
@@ -560,6 +604,38 @@ The closing sentence names the next step, testing against stronger baselines and
 > As designed, operators impose and implement the plan, because an agent cannot self-direct improvement, and the contract includes human review points. Automating parts of it, as the controller does in the experiments, is possible, but the governance record is meant for people.
 >
 > **Point to:** §II-B ¶1 (p. 2), §IV-A ¶1 (p. 2)
+
+**Q6. A practitioner runbook (Converra) already says an incident is resolved only when it stops recurring, with states like Verified and Regressed. Isn't your scoring point already known?**  
+`Skeptic` · ●●● tough · 🆕 related work since submission
+
+> It's good to see practitioners reaching the same idea independently. The runbook counts a fix as verified after 15 conversations with no recurrence. What it doesn't do is compare strategies or show that time-to-resolution ranks them wrongly. Our contribution is the demonstration: the patcher that looked four times faster regressed three times and finished no better than no action. The general warning that mean time-to-recovery misleads is older still, from site reliability engineering.
+>
+> **Point to:** §V-B ¶5 (p. 4), §IV-E ¶1 (p. 3), Table II (p. 4)
+>
+> ⚠ Converra blog, 2026-10-14. Older context: Courtney Nash's VOID report on MTTR.
+
+**Q7. Salesforce already said fixing an agent 'plays out like a performance improvement plan.' Is the HR framing yours?**  
+`Governance` · ●●○ probing · 🆕 related work since submission
+
+> The metaphor is in the air, and Salesforce used it in marketing in April 2026. We don't claim the metaphor. We claim the operational structure behind it: a contract, a statistically gated trigger, diagnosis before the fix, a bounded window, and scored exits. Gartner's prediction that 40% of enterprises will demote or decommission agents by 2027 suggests 'retired' is a real outcome teams will need to record.
+>
+> **Point to:** §II-B ¶1 (p. 2), §IV-E ¶1 (p. 3)
+
+**Q8. Honestly, what is novel here? Each piece seems to exist somewhere.**  
+`Skeptic` · ●●● tough · 🆕 related work since submission
+
+> Each piece has precedent, and we say so. Two things are new. First, the governed whole: contract, trigger, attribution that selects a fix tier, window and scored exit, with an auditable record. A December 2026 survey of 55 attribution papers still treats the link from failure category to fix as open. Second, the demonstration that scoring by speed picks the wrong responder.
+>
+> **Point to:** §I ¶4 (p. 1), §I ¶5 (p. 1), §V-B ¶5 (p. 4)
+>
+> ⚠ Survey: Wang et al., arXiv 2612.05702 (2026-12-03).
+
+**Q9. Won't vendors just add a 'fix verified' timer next quarter and make this moot?**  
+`Practitioner` · ●●○ probing · 🆕 related work since submission
+
+> I hope they do. That would mean the scoring argument won. A timer alone is not the whole protocol, though: you still need a contract to measure against, a false-alarm-controlled trigger, attribution before the fix, and outcomes such as recalibrated that keep re-baselining from counting as success. The paper's job is to argue that these belong in the standard.
+>
+> **Point to:** §IV-E ¶1 (p. 3), §IV-A ¶2 (p. 2), §VII ¶1 (p. 6)
 
 <a id="front"></a>
 

@@ -29,9 +29,15 @@ Prep material is in **`papers/apip/talk_prep/`**, built from the camera-ready on
 - `study_guide.html` — offline page: paper map by PDF page, paragraph cards, section briefs,
   flashcard drill (progress in localStorage), numbers sheet.
 - `01_paragraph_digest.md` — every paragraph/table/figure: ID, page, opening words, 2-sentence summary.
-- `02_section_briefs_and_questions.md` — 3–5 paragraph brief per section + 59 likely questions
+- `02_section_briefs_and_questions.md` — 3–5 paragraph brief per section + 68 likely questions
   with suggested answers, paragraph pointers, asker type, difficulty, 🔁 (reviewer raised it),
-  ⚠ (paper doesn't fully support the answer: prepare before the talk).
+  🆕 (comparison to work that appeared after submission), ⚠ (paper doesn't fully support the
+  answer: prepare before the talk).
+- `related_work/recent_related_work_report.md` (+ `notes/`) — 2026-12-10 search of Sept–Dec 2026
+  work overlapping APIP. Finding: nobody has combined the full lifecycle or published the
+  durable-exit-vs-TTR point. Closest: MeshHeal (2609.29015), Agentic Behavior Engineering
+  (2611.05454; read its full text re SLOs), Converra runbook (blog), dedrift, and the Datadog /
+  Salesforce / Microsoft / AWS fix loops. OpenReview (ICLR 2027) not searched.
 - `03_numbers_cheatsheet.md`, `README.md`.
 - Content lives in `talk_prep/data/{paragraphs,sections,numbers}.json`; **edit the JSON, then run
   `python3 scripts/papers/apip/build_talk_prep.py`** (it validates refs and regenerates all files).

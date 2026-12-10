@@ -127,7 +127,8 @@ def md_sections(sections, P):
         "and the questions you are likely to get, with a suggested answer and where to point in the paper.",
         "",
         "Question tags: **asker type** · difficulty (●○○ warm-up, ●●○ probing, ●●● tough) ·",
-        "🔁 means a reviewer raised the same concern. ⚠ notes flag answers the paper does not fully support:",
+        "🔁 means a reviewer raised the same concern. 🆕 marks comparisons to work that appeared after",
+        "submission (see `related_work/`). ⚠ notes flag answers the paper does not fully support:",
         "prepare those before the talk.",
         "",
         "## Contents",
@@ -149,6 +150,8 @@ def md_sections(sections, P):
             tags = f"`{q['who']}` · {DOTS[q['level']]} {LEVEL[q['level']]}"
             if q.get("review"):
                 tags += " · 🔁 raised in review"
+            if q.get("related"):
+                tags += " · 🆕 related work since submission"
             out += [f"**Q{i}. {q['q']}**  ", f"{tags}", "",
                     f"> {q['answer']}", ">",
                     "> **Point to:** " + ", ".join(ref_label(r, P) for r in q["refs"])]
@@ -174,6 +177,7 @@ def md_readme(sections, P, commit, sha):
     tough = sum(1 for s in sections for q in s["questions"] if q["level"] == 3)
     rev = sum(1 for s in sections for q in s["questions"] if q.get("review"))
     warn = sum(1 for s in sections for q in s["questions"] if q.get("note", "").strip())
+    new = sum(1 for s in sections for q in s["questions"] if q.get("related"))
     return f"""# APIP talk prep: IEEE ICA 2026 (paper #238)
 
 Preparation material for presenting *Your Agent is Underperforming: The Case for Agent
@@ -197,6 +201,7 @@ Not the submitted PDF, and not the untracked `APIP_6page_fixes1.tex` at the repo
 | `01_paragraph_digest.md` | All {len(P)} paragraphs, tables and the figure, each with ID, page, opening words, and a two-sentence summary | Knowing where every claim lives |
 | `02_section_briefs_and_questions.md` | A 3–5 paragraph brief per section and {nq} likely questions with suggested answers and paragraph pointers | Rehearsing Q&A |
 | `03_numbers_cheatsheet.md` | Every number worth memorizing, with its source paragraph | The night before |
+| `related_work/recent_related_work_report.md` | Search of Sept–Dec 2026 work that overlaps APIP (papers, vendor launches, governance), with closeness ratings; raw notes in `related_work/notes/` | Answering "hasn't someone already done this?" |
 | `data/*.json` | The content behind all of the above | Editing. Change the JSON, then rebuild |
 
 ## How paragraphs and sections are referenced
@@ -214,6 +219,7 @@ Not the submitted PDF, and not the untracked `APIP_6page_fixes1.tex` at the repo
 
 - {nq} questions across {len(sections)} sections; {tough} marked tough (●●●).
 - {rev} overlap with concerns the ICA reviewers raised (🔁). Expect these from the floor too.
+- {new} are 🆕: comparisons to work that appeared after submission (from `related_work/`).
 - {warn} carry a ⚠ note where the paper does not fully support a confident answer. Settle those
   before the talk.
 - Asker types: Skeptic, Statistician, Practitioner, Researcher, Governance.
@@ -431,7 +437,7 @@ document.addEventListener("click", e => {
     h += `<div class="card"><h3 style="margin:0 0 6px">Likely questions</h3>`;
     s.questions.forEach((q,i) => {
       h += `<details class="q"><summary>Q${i+1}. ${esc(q.q)}</summary>`;
-      h += `<div class="tags">${esc(q.who)} (${esc(D.who[q.who])}) · ${"●".repeat(q.level)}${"○".repeat(3-q.level)}${q.review ? " · 🔁 raised in review" : ""}</div>`;
+      h += `<div class="tags">${esc(q.who)} (${esc(D.who[q.who])}) · ${"●".repeat(q.level)}${"○".repeat(3-q.level)}${q.review ? " · 🔁 raised in review" : ""}${q.related ? " · 🆕 related work since submission" : ""}</div>`;
       h += `<div class="ans">${esc(q.answer)}<div class="muted" style="margin-top:6px;font-size:13.5px">Point to: ${q.refs.map(refLink).join(" · ")}</div></div>`;
       if (q.note) h += `<div class="note">⚠ ${esc(q.note)}</div>`;
       h += `</details>`;
@@ -451,7 +457,7 @@ document.addEventListener("click", e => {
   v.innerHTML = `<div class="fc"><div class="toolbar" style="justify-content:center">
     <select id="fs"><option value="">All sections</option>${D.sections.map(s => `<option value="${s.id}">${s.id === "FRONT" ? "Front/back matter" : "§"+s.id+" "+esc(s.title)}</option>`).join("")}</select>
     <select id="fw"><option value="">All askers</option>${whos.map(w => `<option>${w}</option>`).join("")}</select>
-    <select id="fl"><option value="">Any difficulty</option><option value="3">Tough only</option><option value="r">Raised in review</option></select>
+    <select id="fl"><option value="">Any difficulty</option><option value="3">Tough only</option><option value="r">Raised in review</option><option value="n">New related work</option></select>
     <label class="muted"><input type="checkbox" id="fh" checked> hide ready</label></div>
     <div class="card flash" id="card"></div>
     <div class="btns"><button class="btn" id="bprev">← Back</button><button class="btn primary" id="brev">Show answer (space)</button><button class="btn good" id="bok">Ready ✓</button><button class="btn" id="bnext">Next →</button><button class="btn" id="bshuf">Shuffle</button></div>
@@ -461,7 +467,7 @@ document.addEventListener("click", e => {
   const $ = id => document.getElementById(id);
   function build(shuffle){
     const s = $("fs").value, w = $("fw").value, l = $("fl").value, hide = $("fh").checked;
-    deck = all.filter(q => (!s || q.sid === s) && (!w || q.who === w) && (!l || (l === "r" ? q.review : q.level == l)) && (!hide || !ready.has(q.key)));
+    deck = all.filter(q => (!s || q.sid === s) && (!w || q.who === w) && (!l || (l === "r" ? q.review : l === "n" ? q.related : q.level == l)) && (!hide || !ready.has(q.key)));
     if (shuffle) for (let i = deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [deck[i],deck[j]] = [deck[j],deck[i]]; }
     idx = 0; draw();
   }
@@ -471,7 +477,7 @@ document.addEventListener("click", e => {
     const q = deck[idx], s = D.sections.find(x => x.id === q.sid);
     c.style.setProperty("--c", q.sid === "FRONT" ? color("front") : color(q.sid));
     c.classList.remove("rev");
-    c.innerHTML = `<div class="meta">${idx+1} / ${deck.length} · ${q.sid === "FRONT" ? "Front/back matter" : "§"+q.sid+" "+esc(s.title)} · Q${q.n} · ${esc(q.who)} · ${"●".repeat(q.level)}${"○".repeat(3-q.level)}${q.review ? " · 🔁" : ""}${ready.has(q.key) ? " · ✓ ready" : ""}</div>
+    c.innerHTML = `<div class="meta">${idx+1} / ${deck.length} · ${q.sid === "FRONT" ? "Front/back matter" : "§"+q.sid+" "+esc(s.title)} · Q${q.n} · ${esc(q.who)} · ${"●".repeat(q.level)}${"○".repeat(3-q.level)}${q.review ? " · 🔁" : ""}${q.related ? " · 🆕" : ""}${ready.has(q.key) ? " · ✓ ready" : ""}</div>
       <div class="qq">${esc(q.q)}</div>
       <div class="aa">${esc(q.answer)}<div class="muted" style="margin-top:8px;font-size:13.5px">Point to: ${q.refs.map(refLink).join(" · ")}</div>${q.note ? `<div class="note" style="margin-left:0">⚠ ${esc(q.note)}</div>` : ""}</div>`;
     progress();

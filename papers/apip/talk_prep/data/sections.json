@@ -1,284 +1,909 @@
 [
-  {
-    "id": "I", "title": "Introduction", "pages": "1",
-    "paragraphs": ["I.1", "I.2", "I.3", "I.4", "I.5", "I.6", "I.7"],
-    "takeaway": "Pre-deployment evaluation is mature; post-deployment remediation has no standard form, and APIP proposes one.",
-    "brief": [
-      "The introduction sets up a gap. Teams have good tools for evaluating agents before release (benchmarks, red-teaming, RLHF alignment), but once an agent is in production and starts to degrade, there is no standard way to respond. The paper grounds this in two sources: a survey of 413 practitioners in regulated industries in which 94% reported Day 2 operational issues, and Pan et al.'s study of 86 deployed systems, which found reliability to be the top challenge and saw it handled through system design rather than any remediation lifecycle (§I ¶1).",
-      "The second paragraph describes what happens instead. Engineers patch prompts, product managers file tickets, systems get rolled back, and agents recover informally or disappear. Nothing records what was tried and nothing checks whether it worked. The authors frame this as a governance risk as well as an engineering one, citing the EU AI Act's documentation and oversight requirements and Chan et al.'s argument that accountability depends on traceable operational history (§I ¶2).",
-      "The proposed answer borrows the structure of the HR performance improvement plan: defined goals, measured checkpoints, a bounded window, and explicit outcomes. Kirkpatrick's four-level training-evaluation model supplies the question of whether a fix produced lasting change or only a surface improvement (§I ¶3). In the talk, stress that the analogy is structural; Section II-B says outright that APIP drops the punitive connotations.",
-      "The four contributions (§I ¶4–¶7) are worth memorizing in order: (1) the five-phase lifecycle with disciplined triggers and five exit states; (2) a remediation-oriented five-category taxonomy with a frozen deterministic mapping from MAST labels and disaggregation signatures to categories and tiers; (3) a three-tier intervention hierarchy with escalation, evaluated through Kirkpatrick, plus a declarative record schema; (4) an end-to-end evaluation in two live multi-agent environments against no-action, undiagnosed and oracle baselines, with attribution scored against injected ground truth."
-    ],
-    "questions": [
-      {"q": "Why can't existing MLOps monitoring and incident management handle this? Isn't this just an on-call runbook?", "who": "Practitioner", "level": 2,
-       "answer": "Monitoring tells you something degraded; incident processes tell you who responds. Neither fixes a contract before deployment, requires a diagnosis before a fix, bounds the fix in a window, or scores the exit by whether the agent stays back in its envelope. APIP adds those pieces and a record that shows what was tried and whether it held. AgentCompass is the closest example of detection without a prescribed remedy.",
-       "refs": ["I.2", "II-A.1", "IV-E.1"]},
-      {"q": "What evidence do you have that the post-deployment gap is real and not just anecdote?", "who": "Researcher", "level": 1,
-       "answer": "Two sources: a 2026 survey of 413 practitioners in regulated industries (94% reported Day 2 operational issues) and Pan et al.'s 'Measuring agents in production' (86 deployed systems, 20 case studies, 26 domains), where reliability was the top challenge and was handled by system design, not a remediation lifecycle.",
-       "refs": ["I.1"], "note": "The 94% figure comes from a vendor survey (DataRobot). If pressed, acknowledge the source and lean on Pan et al. as the independent study."},
-      {"q": "Why frame this around an HR performance improvement plan? Isn't anthropomorphizing agents misleading?", "who": "Skeptic", "level": 2, "review": true,
-       "answer": "We borrow the structure, not the psychology: a stated deficiency, a diagnosis, corrective actions, a bounded window, check-ins and an explicit outcome. Section II-B says APIP drops the punitive connotations and that operators impose the plan because an agent cannot improve itself. The analogy is a way to get organizations to recognize the shape; the contribution is the protocol and the scoring rule.",
-       "refs": ["I.3", "II-B.1"]},
-      {"q": "Which of the four contributions is the most important?", "who": "Researcher", "level": 1,
-       "answer": "The scoring insight that comes out of contributions (1) and (4): remediation should be scored by durable return to contract, not by whether the intervention was done or how fast a ticket closed. The undiagnosed responder looks four times faster on TTR and is the worst strategy in the drift cell.",
-       "refs": ["I.4", "I.7", "V-B.5"]},
-      {"q": "Who is the intended user of APIP: ML engineers, SREs, product owners, or compliance?", "who": "Practitioner", "level": 2,
-       "answer": "All of them, at different phases. The contract needs ML engineering, product and legal to agree up front; the trigger and attribution are engineering; the record serves audit and governance. The paper lists the missing ownership model (no equivalent of the manager plus HR pairing behind a human PIP) as an open problem that will stall adoption if unsolved.",
-       "refs": ["VI.5", "IV-F.1"]},
-      {"q": "How does this relate to the EU AI Act in practice? Would an APIP record satisfy a regulator?", "who": "Governance", "level": 3,
-       "answer": "The Act requires post-market monitoring, record-keeping and corrective action. The APIP record links each cycle to an agent, a contract and an outcome, and hashes the decision rules in force. We do not claim it satisfies any specific article; we claim it produces the kind of traceable history the Act and Chan et al. call for.",
-       "refs": ["I.2", "II-C.1", "IV-F.1"], "note": "Avoid claiming legal compliance. The paper only says the fields put the linkage into practice."},
-      {"q": "Does APIP apply to single agents or only to multi-agent systems?", "who": "Practitioner", "level": 1,
-       "answer": "Both. The four intrinsic failure modes apply to any agent; τ²-bench is closer to a single customer-service agent with a user simulator, and ChatDev is a role-differentiated mesh. Only exogenous disruption is specifically a multi-agent (mesh) phenomenon, and its remediation is left to future work.",
-       "refs": ["V.1", "III.1"]}
+ {
+  "id": "I",
+  "title": "Introduction",
+  "pages": "1",
+  "paragraphs": [
+   "I.1",
+   "I.2",
+   "I.3",
+   "I.4",
+   "I.5",
+   "I.6",
+   "I.7"
+  ],
+  "takeaway": "Pre-deployment evaluation is mature; post-deployment remediation has no standard form, and APIP proposes one.",
+  "brief": [
+   "The introduction sets up a gap. Teams have good tools for evaluating agents before release (benchmarks, red-teaming, RLHF alignment), but once an agent is in production and starts to degrade, there is no standard way to respond. The paper grounds this in two sources: a survey of 413 practitioners in regulated industries in which 94% reported Day 2 operational issues, and Pan et al.'s study of 86 deployed systems, which found reliability to be the top challenge and saw it handled through system design rather than any remediation lifecycle (§I ¶1).",
+   "The second paragraph describes what happens instead. Engineers patch prompts, product managers file tickets, systems get rolled back, and agents recover informally or disappear. Nothing records what was tried and nothing checks whether it worked. The authors frame this as a governance risk as well as an engineering one, citing the EU AI Act's documentation and oversight requirements and Chan et al.'s argument that accountability depends on traceable operational history (§I ¶2).",
+   "The proposed answer borrows the structure of the HR performance improvement plan: defined goals, measured checkpoints, a bounded window, and explicit outcomes. Kirkpatrick's four-level training-evaluation model supplies the question of whether a fix produced lasting change or only a surface improvement (§I ¶3). In the talk, stress that the analogy is structural; Section II-B says outright that APIP drops the punitive connotations.",
+   "The four contributions (§I ¶4–¶7) are worth memorizing in order: (1) the five-phase lifecycle with disciplined triggers and five exit states; (2) a remediation-oriented five-category taxonomy with a frozen deterministic mapping from MAST labels and disaggregation signatures to categories and tiers; (3) a three-tier intervention hierarchy with escalation, evaluated through Kirkpatrick, plus a declarative record schema; (4) an end-to-end evaluation in two live multi-agent environments against no-action, undiagnosed and oracle baselines, with attribution scored against injected ground truth."
+  ],
+  "questions": [
+   {
+    "q": "Why can't existing MLOps monitoring and incident management handle this? Isn't this just an on-call runbook?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "Monitoring tells you something degraded; incident processes tell you who responds. Neither fixes a contract before deployment, requires a diagnosis before a fix, bounds the fix in a window, or scores the exit by whether the agent stays back in its envelope. APIP adds those pieces and a record that shows what was tried and whether it held. AgentCompass is the closest example of detection without a prescribed remedy.",
+    "refs": [
+     "I.2",
+     "II-A.1",
+     "IV-E.1"
     ]
-  },
-  {
-    "id": "II", "title": "Background and Related Work", "pages": "1–2",
-    "paragraphs": ["II-A.1", "II-A.2", "II-B.1", "II-C.1"],
-    "takeaway": "Prior work detects degradation or repairs single executions; APIP decides whether, where, and until when to remediate an agent against its contract.",
-    "brief": [
-      "Section II has three short subsections. II-A, the deployment gap, argues that post-deployment monitoring gets far less attention than pre-release evaluation. Pan et al.'s production survey says little about what teams do after release, AgentCompass detects degradation but prescribes no fix, and Rath's simulation puts a number on unchecked drift: a 42% drop in task success (§II-A ¶1).",
-      "The second paragraph of II-A is the positioning paragraph, and the one most likely to come up in questions. MAST is a failure taxonomy with an LLM-annotator pipeline; it says what went wrong in a trace but does not choose a remedy, so APIP uses it only as Stage 2 of attribution. AgentDebugX closes a detect–attribute–recover–rerun loop for one failed execution, and RAIL Guard rewrites outputs until eight responsibility dimensions pass. Both repair an instance. In Kirkpatrick terms a good rerun is Level 1/2 evidence, not durable recovery of the agent, and APIP sits a level above them, deciding whether an aggregate degradation warrants intervention, at what tier, and for how long (§II-A ¶2).",
-      "II-B explains the two borrowed frameworks. The PIP contributes structure only: observed deficiencies, root causes, corrective actions, a time window, check-ins and success criteria. Because an agent cannot improve itself, operators impose and carry out the plan. Kirkpatrick's four levels (Reaction, Learning, Behavior, Results) are mapped onto agents as immediate output change (Level 1/2), durable change on the failure-mode class (Level 3), and the contract's business metrics (Level 4). The key sentence is that a Level 1/2 gain alone suppresses a symptom without fixing the agent (§II-B ¶1).",
-      "II-C ties the record to governance. The EU AI Act requires post-market monitoring and record-keeping, and Chan et al. argue that accountability depends on identifiers, monitoring and activity logs that connect actions to agents and responsible people. The record's record_id, agent_id, contract_id and exit_outcome fields put that connection into practice (§II-C ¶1). Table I, the taxonomy, sits physically in this section but is discussed in Section III."
+   },
+   {
+    "q": "What evidence do you have that the post-deployment gap is real and not just anecdote?",
+    "who": "Researcher",
+    "level": 1,
+    "answer": "Two sources: a 2026 survey of 413 practitioners in regulated industries (94% reported Day 2 operational issues) and Pan et al.'s 'Measuring agents in production' (86 deployed systems, 20 case studies, 26 domains), where reliability was the top challenge and was handled by system design, not a remediation lifecycle.",
+    "refs": [
+     "I.1"
     ],
-    "questions": [
-      {"q": "How is APIP different from AgentDebugX or RAIL Guard, which also close a detect-and-repair loop?", "who": "Researcher", "level": 2,
-       "answer": "They repair one execution or one output and count a successful rerun or converged rewrite as the end. That is Level 1/2 evidence. APIP works on window-level degradation of the agent against its contract, chooses a tier, bounds a window, and only counts success if the envelope holds through a ten-tick observation period. They could serve as Tier 1 tools inside an APIP cycle.",
-       "refs": ["II-A.2", "IV-E.1"], "note": "The last sentence (using them inside a cycle) is a reasonable talk answer but is not stated in the paper."},
-      {"q": "Why build on MAST rather than your own trace taxonomy?", "who": "Researcher", "level": 2,
-       "answer": "MAST is empirically derived and has a working LLM-annotator pipeline, so we reuse it for trace labeling. But its categories say what went wrong in a trace, not where the fix lands. Stage 3 maps MAST labels plus a disaggregation signature onto our five remediation categories, and two rules can share a MAST cluster yet resolve to different categories.",
-       "refs": ["II-A.2", "IV-B.2"]},
-      {"q": "Kirkpatrick was designed for human training. What do Levels 1–4 actually mean for an agent?", "who": "Skeptic", "level": 2,
-       "answer": "Level 1/2: the intervention changed immediate output patterns. Level 3: durable change on the failure-mode class, measured over the observation window. Level 4: the contract's business metrics improved. A prompt patch that suppresses one symptom is Level 1/2; the check-ins look across levels to flag gains that stay at the surface.",
-       "refs": ["II-B.1", "IV-D.1"]},
-      {"q": "Isn't 'performance improvement plan' a loaded term? Did you consider a neutral name?", "who": "Governance", "level": 1, "review": true,
-       "answer": "We kept the name because it signals the structure people already know (goals, checkpoints, a window, an outcome) and because the title is meant to provoke. The paper says APIP adopts only the structural elements and none of the punitive connotations; its purpose is to restore the agent to its contract.",
-       "refs": ["II-B.1"]},
-      {"q": "What about AgentCompass and other production monitoring tools? Couldn't they be extended to remediate?", "who": "Practitioner", "level": 2,
-       "answer": "They could supply the monitored metrics that feed the trigger. What they lack is the rest of the cycle: a statistically disciplined breach rule, attribution before intervention, a tier choice, a window and a scored exit. APIP is designed to sit on top of whatever monitoring a team already has.",
-       "refs": ["II-A.1", "IV-A.1"]},
-      {"q": "How strong is the Rath 42% figure? Is it from real deployments?", "who": "Skeptic", "level": 2,
-       "answer": "No, and the paper says so: Rath reports it 'in simulation'. We cite it as an illustration of how much unchecked drift can cost, not as a field measurement.",
-       "refs": ["II-A.1"]},
-      {"q": "How do step-level attribution methods (Who&When, AgentTrace) fit in?", "who": "Researcher", "level": 3,
-       "answer": "They find the responsible agent or step inside one failed trajectory. Phase 2 works one level above them, classifying a degradation across a window into a remediation category. They are also still weak: up to 36.2% step-level accuracy is reported on Who&When. Scaling window-level attribution is listed as an open problem.",
-       "refs": ["IV-B.1", "VI.5"]}
+    "note": "The 94% figure comes from a vendor survey (DataRobot). If pressed, acknowledge the source and lean on Pan et al. as the independent study."
+   },
+   {
+    "q": "Why frame this around an HR performance improvement plan? Isn't anthropomorphizing agents misleading?",
+    "who": "Skeptic",
+    "level": 2,
+    "review": true,
+    "answer": "We borrow the structure, not the psychology: a stated deficiency, a diagnosis, corrective actions, a bounded window, check-ins and an explicit outcome. Section II-B says APIP drops the punitive connotations and that operators impose the plan because an agent cannot improve itself. The analogy is a way to get organizations to recognize the shape; the contribution is the protocol and the scoring rule.",
+    "refs": [
+     "I.3",
+     "II-B.1"
     ]
-  },
-  {
-    "id": "III", "title": "A Taxonomy of Agent Failure Modes", "pages": "2",
-    "paragraphs": ["III.1", "T-I"],
-    "takeaway": "Classify by where the fix must land, not by the symptom, and monitor disaggregated splits because aggregates hide brittleness.",
-    "brief": [
-      "Section III is one paragraph built around Table I. It defines five remediation-oriented failure modes: behavioral drift (the world diverges from training or retrieval context), input brittleness (strong on typical inputs, catastrophic on a subclass), alignment creep (subtle drift in tone, values or policy compliance), tool misuse (right intent, wrong tool call), and exogenous disruption (peers degrade after a mesh change with no intrinsic cause). Each row gives signals, a Kirkpatrick level and a starting tier.",
-      "The design rule that sets this apart from MAST is that categories name actionable causes, and classification follows the intervention locus, not the surface symptom. The worked example is worth quoting in the talk: a stale tool schema that gets invoked incorrectly is world-state divergence and goes to drift (Tier 2, fix the schema), not to tool misuse, even though the symptom is a bad tool call (§III ¶1).",
-      "Two monitoring properties follow. First, aggregate metrics mask input brittleness: an agent at 85% overall success can fail catastrophically on the 8% of requests from one segment, so the trigger must watch disaggregated splits. This sets up the power argument in §V-C ¶2. Second, exogenous disruption is the only mode not caused by the failing agent. Attribution reaches it only by exclusion, when no intrinsic mode explains a degradation whose onset lines up with a mesh change such as a new, individually competent peer. Its remediation is a mesh-level protocol left to future work.",
-      "Table I's tier column is the operational heart of the taxonomy: drift → Tier 2 (retrieval/RAG update); brittleness → Tier 1 (examples) or Tier 3 (fine-tune); creep → Tier 1 (prompt constraint injection); tool misuse → Tier 1 (prompt) or Tier 3 (fine-tune); exogenous disruption → mesh-level protocol. Note that creep has only Tier 1, which is why the companion creep cell in §V-C could not escalate."
+   },
+   {
+    "q": "Which of the four contributions is the most important?",
+    "who": "Researcher",
+    "level": 1,
+    "answer": "The scoring insight that comes out of contributions (1) and (4): remediation should be scored by durable return to contract, not by whether the intervention was done or how fast a ticket closed. The undiagnosed responder looks four times faster on TTR and is the worst strategy in the drift cell.",
+    "refs": [
+     "I.4",
+     "I.7",
+     "V-B.5"
+    ]
+   },
+   {
+    "q": "Who is the intended user of APIP: ML engineers, SREs, product owners, or compliance?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "All of them, at different phases. The contract needs ML engineering, product and legal to agree up front; the trigger and attribution are engineering; the record serves audit and governance. The paper lists the missing ownership model (no equivalent of the manager plus HR pairing behind a human PIP) as an open problem that will stall adoption if unsolved.",
+    "refs": [
+     "VI.5",
+     "IV-F.1"
+    ]
+   },
+   {
+    "q": "How does this relate to the EU AI Act in practice? Would an APIP record satisfy a regulator?",
+    "who": "Governance",
+    "level": 3,
+    "answer": "The Act requires post-market monitoring, record-keeping and corrective action. The APIP record links each cycle to an agent, a contract and an outcome, and hashes the decision rules in force. We do not claim it satisfies any specific article; we claim it produces the kind of traceable history the Act and Chan et al. call for.",
+    "refs": [
+     "I.2",
+     "II-C.1",
+     "IV-F.1"
     ],
-    "questions": [
-      {"q": "Why five categories? How do you know the taxonomy is complete?", "who": "Researcher", "level": 3,
-       "answer": "We do not claim completeness. The categories are chosen so each maps to a distinct intervention locus; a failure that fits none of the intrinsic modes falls through to exogenous disruption or to abstention, and abstentions are logged and scored rather than forced into a category.",
-       "refs": ["III.1", "IV-B.2"]},
-      {"q": "Real failures are often mixed: drift plus tool misuse at once. How does a single-label taxonomy handle that?", "who": "Skeptic", "level": 3,
-       "answer": "The mapping emits one failure mode with a confidence score or abstains, so a genuinely mixed case would surface as low confidence or abstention and the check-ins and escalation give a second chance. We have not tested co-occurring modes; the injected modes are structurally distinct, which the paper flags as a limitation.",
-       "refs": ["IV-B.2", "V-D.1"], "note": "Mixed-mode attribution is not evaluated. Say so plainly."},
-      {"q": "Your stale-tool-schema example sounds exactly like tool misuse. Isn't that the confusable pair you never tested?", "who": "Skeptic", "level": 3, "review": true,
-       "answer": "Yes. The precedence rule routes a stale schema to drift and a corrupted or misused schema to tool misuse. We tested the corrupted case in the tool-misuse cell; the stale case, which is the confusable one, is explicitly listed as untested at the end of §V-D.",
-       "refs": ["III.1", "V-D.2"]},
-      {"q": "How is alignment creep distinguished from legitimate drift in what users want?", "who": "Researcher", "level": 2,
-       "answer": "Creep is a change in the agent's own behavior against its contract (tone, values, policy compliance) while the environment stays put. If attribution concludes the environment legitimately moved, the exit is 'recalibrated': the contract is re-baselined and the agent left alone, and that is not counted as resolution.",
-       "refs": ["T-I", "IV-E.1"]},
-      {"q": "How would you actually detect exogenous disruption if attribution only reaches it by exclusion?", "who": "Researcher", "level": 3, "review": true,
-       "answer": "By exclusion plus timing: no intrinsic mode explains the degradation and its onset coincides with a mesh-composition event, such as a new peer joining. We do not evaluate it in this paper and leave the mesh-level protocol to future work.",
-       "refs": ["III.1", "T-I"], "note": "Background you know but the camera-ready does not include: the submitted version had a ChatDev peer-insertion experiment that produced a null result, likely because ChatDev's bounded shared context does not propagate the effect. It was dropped."},
-      {"q": "Why does brittleness map to Tier 1 or Tier 3? How do you choose?", "who": "Practitioner", "level": 2,
-       "answer": "Tier 1 (restoring or adding examples) is the cheap first move; Tier 3 (fine-tuning) is for when lower tiers are exhausted or the failure is in the weights. Attribution sets the starting tier and escalation happens inside the window if the first check-in shows no improvement.",
-       "refs": ["T-I", "IV-C.1", "IV-D.1"]},
-      {"q": "Where do the 85% and 8% numbers come from?", "who": "Statistician", "level": 1,
-       "answer": "They are an illustration of masking, not a measurement. The measured version is in §V-C: GUI coverage collapsed to 0.27 while the CLI control held at 1.00.",
-       "refs": ["III.1", "V-C.2"]}
+    "note": "Avoid claiming legal compliance. The paper only says the fields put the linkage into practice."
+   },
+   {
+    "q": "Does APIP apply to single agents or only to multi-agent systems?",
+    "who": "Practitioner",
+    "level": 1,
+    "answer": "Both. The four intrinsic failure modes apply to any agent; τ²-bench is closer to a single customer-service agent with a user simulator, and ChatDev is a role-differentiated mesh. Only exogenous disruption is specifically a multi-agent (mesh) phenomenon, and its remediation is left to future work.",
+    "refs": [
+     "V.1",
+     "III.1"
     ]
-  },
-  {
-    "id": "IV", "title": "The APIP Framework", "pages": "2–3",
-    "paragraphs": ["IV.1", "IV-A.1", "IV-A.2", "F-1", "IV-B.1", "IV-B.2", "IV-C.1", "IV-D.1", "IV-E.1", "IV-F.1"],
-    "takeaway": "Trigger → attribute → plan a tier → bounded window → scored exit, all governed by a contract and written to a hashed record.",
-    "brief": [
-      "Section IV is the protocol, laid out as five phases (Fig. 1) plus the record. Phase 1, the trigger (IV-A), opens a cycle when a monitored metric crosses a threshold defined in a behavioral contract written at deployment. The contract fixes the task surface, success metrics, measurement method, acceptable ranges, escalation policy and human review points. Absolute floors catch severe drops; relative drift triggers catch slow decline that never breaches a floor. The trigger paragraph on statistical discipline is the one reviewers praised: envelopes are mean ± kσ with k = 3, yet a naive single-gate rule produced at least one false breach in 75% of clean synthetic runs because a realistic contract runs 15–25 tests per tick. APIP therefore requires two gates, an effect of at least kσ and survival of Benjamini–Hochberg correction across the metric family, plus a minimum episode count per disaggregated group, with the significance level swept on clean runs only and frozen before evaluation (§IV-A ¶2).",
-      "Phase 2, cause attribution (IV-B), runs before any intervention because misdiagnosis causes tier mismatch, as when a prompt patch is applied to a stale corpus. It is a three-stage funnel. Stage 1 builds a disaggregation signature by splitting every metric by task category, agent role and user segment. Stage 2 has a MAST annotator, from a different model family than the backbone, label a sample of failing traces. Stage 3 applies a deterministic mapping, frozen before evaluation and hashed into every run manifest, and emits a failure mode with a confidence score or abstains. Abstention rate is reported alongside accuracy, never instead of it (§IV-B ¶1–¶2).",
-      "Phase 3 (IV-C) defines tiers by locus, not by cost: Tier 1 is the prompt, Tier 2 is retrieval and context (RAG, knowledge base, tool schemas), Tier 3 is the model (fine-tuning, DPO, replacement). Attribution picks the starting tier and escalation is allowed within the window. Phase 4 (IV-D) bounds the window, 7–14 days for Tier 1 and 30–60 days for Tier 3, with check-ins at 25%, 50% and 75% that look across Kirkpatrick levels. No improvement at the first check-in escalates immediately rather than at expiry.",
-      "Phase 5 (IV-E) is where durability lives. Every cycle ends in exactly one of five states. Resolved requires the envelope to hold for two consecutive ticks, and a re-breach in the following ten-tick observation window turns that cycle into regressed and reopens Phase 1. Timeout means the window closed without resolution. Recalibrated means the environment legitimately moved and the contract was re-baselined, and it is deliberately not scored as resolution. Retired closes the agent out. Extending the window is a check-in decision, not an exit.",
-      "The record (IV-F) is a declarative schema with three field groups that matter: contract_id forces a contract to exist; regression_ticks and exit_outcome record whether recovery held; mapping_table_sha256 and contract_sha256 let an auditor recompute hashes against the run manifest and confirm which rules were in force. That makes pre-registration checkable and extends Chan et al.'s visibility mechanisms from agents to decision rules."
+   }
+  ]
+ },
+ {
+  "id": "II",
+  "title": "Background and Related Work",
+  "pages": "1–2",
+  "paragraphs": [
+   "II-A.1",
+   "II-A.2",
+   "II-B.1",
+   "II-C.1"
+  ],
+  "takeaway": "Prior work detects degradation or repairs single executions; APIP decides whether, where, and until when to remediate an agent against its contract.",
+  "brief": [
+   "Section II has three short subsections. II-A, the deployment gap, argues that post-deployment monitoring gets far less attention than pre-release evaluation. Pan et al.'s production survey says little about what teams do after release, AgentCompass detects degradation but prescribes no fix, and Rath's simulation puts a number on unchecked drift: a 42% drop in task success (§II-A ¶1).",
+   "The second paragraph of II-A is the positioning paragraph, and the one most likely to come up in questions. MAST is a failure taxonomy with an LLM-annotator pipeline; it says what went wrong in a trace but does not choose a remedy, so APIP uses it only as Stage 2 of attribution. AgentDebugX closes a detect–attribute–recover–rerun loop for one failed execution, and RAIL Guard rewrites outputs until eight responsibility dimensions pass. Both repair an instance. In Kirkpatrick terms a good rerun is Level 1/2 evidence, not durable recovery of the agent, and APIP sits a level above them, deciding whether an aggregate degradation warrants intervention, at what tier, and for how long (§II-A ¶2).",
+   "II-B explains the two borrowed frameworks. The PIP contributes structure only: observed deficiencies, root causes, corrective actions, a time window, check-ins and success criteria. Because an agent cannot improve itself, operators impose and carry out the plan. Kirkpatrick's four levels (Reaction, Learning, Behavior, Results) are mapped onto agents as immediate output change (Level 1/2), durable change on the failure-mode class (Level 3), and the contract's business metrics (Level 4). The key sentence is that a Level 1/2 gain alone suppresses a symptom without fixing the agent (§II-B ¶1).",
+   "II-C ties the record to governance. The EU AI Act requires post-market monitoring and record-keeping, and Chan et al. argue that accountability depends on identifiers, monitoring and activity logs that connect actions to agents and responsible people. The record's record_id, agent_id, contract_id and exit_outcome fields put that connection into practice (§II-C ¶1). Table I, the taxonomy, sits physically in this section but is discussed in Section III."
+  ],
+  "questions": [
+   {
+    "q": "How is APIP different from AgentDebugX or RAIL Guard, which also close a detect-and-repair loop?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "They repair one execution or one output and count a successful rerun or converged rewrite as the end. That is Level 1/2 evidence. APIP works on window-level degradation of the agent against its contract, chooses a tier, bounds a window, and only counts success if the envelope holds through a ten-tick observation period. They could serve as Tier 1 tools inside an APIP cycle.",
+    "refs": [
+     "II-A.2",
+     "IV-E.1"
     ],
-    "questions": [
-      {"q": "Where does the behavioral contract come from, and who writes it? Most teams don't have one.", "who": "Practitioner", "level": 2,
-       "answer": "It is written at deployment and fixes the task surface, metrics, measurement method, ranges, escalation policy and human review points. The paper admits such contracts are rarely written and that authoring one needs agreement across ML engineering, product and legal with no tooling to support it. contract_id is mandatory in the record precisely to force the contract to exist.",
-       "refs": ["IV-A.1", "IV-F.1", "VI.5"]},
-      {"q": "Why k = 3, and why Benjamini–Hochberg rather than Bonferroni?", "who": "Statistician", "level": 3,
-       "answer": "k = 3 is the conventional control-chart width and is reported as the value used here. The effect-size gate (≥ kσ) keeps breaches practically meaningful; BH controls the false discovery rate across the 15–25 simultaneous tests per tick without being as conservative as family-wise control, which would cost detection power on small effects.",
-       "refs": ["IV-A.2"], "note": "The paper states k = 3 and BH but does not justify BH over Bonferroni. The FDR-versus-FWER reasoning is yours to give; it is not in the text."},
-      {"q": "The 75% false-breach figure: on what environment, and how many runs?", "who": "Statistician", "level": 3, "review": true,
-       "answer": "On a synthetic environment, with a naive rule comparing a 3-tick rolling mean against the derived floor, at least one false breach occurred in 75% of clean runs. The cause is twofold: a small calibration sample treated as exact, and 15–25 uncorrected tests per tick. In the live τ²-bench cell, no false alarm fired across twenty clean ticks at any swept operating point.",
-       "refs": ["IV-A.2", "V-B.2"], "note": "The number of synthetic runs behind the 75% is not stated in the paper. Have it ready from the harness or say you can share it afterward."},
-      {"q": "Doesn't sweeping the significance level break pre-registration?", "who": "Statistician", "level": 3,
-       "answer": "The sweep uses clean-arm runs only, and clean data carries no information about where triggers should fire on degraded data. The level is frozen before any evaluated window, so pre-registration is preserved.",
-       "refs": ["IV-A.2"]},
-      {"q": "Why must the judge differ from the backbone, and does using a small 8B judge hurt attribution?", "who": "Researcher", "level": 2,
-       "answer": "A judge from the same family may share the failures it is asked to detect, so independence is enforced by construction (Llama 3.1 8B judging Gemma and Qwen). Judge error is acknowledged as a bounded unknown, mitigated by scoring one atomic claim at a time behind a recall-oriented pre-filter. Attribution was correct in all 14 cycles where it attributed, so the small judge did not visibly hurt here.",
-       "refs": ["IV-B.2", "V-A.1", "VI.2", "V-D.1"]},
-      {"q": "Why a deterministic, frozen mapping instead of letting an LLM pick the failure mode?", "who": "Researcher", "level": 2,
-       "answer": "Auditability and pre-registration. A frozen table hashed into every manifest means a post-hoc edit is detectable, and the same inputs always give the same category. An LLM classifier would be harder to audit and could be quietly re-prompted after seeing results.",
-       "refs": ["IV-B.2", "IV-F.1"]},
-      {"q": "Window lengths of 7–14 days and 30–60 days: where do those come from? Your experiments run in ticks.", "who": "Skeptic", "level": 3,
-       "answer": "They are design guidance for production deployments, scaled by tier cost and lead time. The experiments compress time into ticks of five task episodes. The paper does not claim the day ranges were validated empirically.",
-       "refs": ["IV-D.1", "V-A.1"], "note": "The day ranges are not evaluated. Do not overclaim."},
-      {"q": "Why 'two consecutive ticks' and 'ten ticks' for the exit rule?", "who": "Statistician", "level": 3,
-       "answer": "Two consecutive ticks is the minimum to say the envelope held rather than touched; ten ticks of observation is the durability test that separates resolved from regressed. They are configuration values fixed before evaluation, not tuned on results. A longer observation window would make durability stricter and would have censored more of the replication's late resolutions.",
-       "refs": ["IV-E.1", "T-III"], "note": "The paper does not justify these specific values. Treat them as pre-registered configuration choices."},
-      {"q": "Who decides 'recalibrated' versus 'regressed'? Couldn't a team just re-baseline every failure away?", "who": "Governance", "level": 3,
-       "answer": "That is exactly the risk the design guards against. Recalibrated requires attribution to conclude the environment legitimately moved, and it is deliberately not scored as resolution, so it cannot dress up a failure as a success. It is also recorded in the hashed record, so an auditor sees every re-baseline.",
-       "refs": ["IV-E.1", "IV-F.1"], "note": "Recalibrated never fired in the experiments; the paper says CoffeeBench-style natural drift is where it becomes necessary."},
-      {"q": "What does the SHA-256 hash actually buy you if the harness isn't public?", "who": "Governance", "level": 3,
-       "answer": "It commits to the decision rules before results exist. Anyone given access to the runs, or any later release of the harness, can be checked against the printed hash prefix efe349e92d04af62. Without the hash, nobody could tell whether the mapping was adjusted after seeing results.",
-       "refs": ["IV-F.1", "VI.3", "VII.1"]}
+    "note": "The last sentence (using them inside a cycle) is a reasonable talk answer but is not stated in the paper."
+   },
+   {
+    "q": "Why build on MAST rather than your own trace taxonomy?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "MAST is empirically derived and has a working LLM-annotator pipeline, so we reuse it for trace labeling. But its categories say what went wrong in a trace, not where the fix lands. Stage 3 maps MAST labels plus a disaggregation signature onto our five remediation categories, and two rules can share a MAST cluster yet resolve to different categories.",
+    "refs": [
+     "II-A.2",
+     "IV-B.2"
     ]
-  },
-  {
-    "id": "V", "title": "Evaluation in Two Live Multi-Agent Environments", "pages": "3–5",
-    "paragraphs": ["V.1", "V-A.1", "V-A.2", "V-A.3", "T-II", "V-B.1", "V-B.2", "V-B.3", "V-B.4", "V-B.5", "V-B.6", "T-III", "V-C.1", "V-C.2", "V-D.1", "V-D.2"],
-    "takeaway": "The undiagnosed responder looks 4× faster on TTR and is the worst strategy; APIP regresses less, and attribution was 14/14 when it attributed.",
-    "brief": [
-      "Section V runs the protocol end to end, from calibration to exit, with real LLM inference and injected failures whose ground truth is known. τ²-bench (banking) fits the customer-service motivation, scores every action against deterministic database state, and has a retrieval corpus that can be made stale independently of task ground truth. ChatDev provides a CEO→CTO→Programmer→Reviewer→Tester mesh for creep and brittleness. Both plug into one controller through adapters and a shared span format. The τ²-bench backbone is Gemma 4 31B (provider default precision for Table II, fp8 from a second provider for Table III); ChatDev uses Qwen 2.5 locally; the judge everywhere is Llama 3.1 8B locally; all at temperature 0. A tick is five task episodes. The baselines are no-action and oracle (the bounds) and undiagnosed, a cheapest-first prompt patch applied regardless of cause, which is deliberately simple. Ground truth is quarantined from the controller, and a test enforces that APIP never branches on it (§V ¶1, §V-A ¶1–¶3).",
-      "The drift cell (V-B) moves the world rather than the agent: bank policy clauses and ground truth advance, one more clause every five ticks from tick 12, while the retrieval corpus stays frozen. Detection fired at tick 17 in all four conditions. In Table II, the oracle exits at tick 19 (TTR 2), APIP at 29 (TTR 12, correct first-attempt attribution at 0.65 and a Tier 2 corpus refresh), while undiagnosed runs four cycles with three regressions and times out at 39, the same as no-action. Ten of APIP's twelve ticks are the untuned re-attribution cadence. Undiagnosed's failure is partly built in, since a patch cannot name a clause that does not exist yet, but its second re-breach at tick 20 came on text the patch already carried. The punchline (§V-B ¶5): on per-cycle TTR undiagnosed beats APIP fourfold, so mean TTR without a durability criterion ranks the worst strategy first.",
-      "The honest-reporting details matter for Q&A. The injection manifested in two of three original-vendor seeds; the third barely moved and is reported anyway. No false alarm fired across twenty clean ticks. After the backbone was deprecated, a pre-registered replication (Table III) ran APIP and undiagnosed on seeds 21–23 with the same weights at fp8 from a second vendor, plus a seed-13 APIP bridge. Drift manifested in every cell, but the pre-registered tick-17 detection held in none of the seven (lags ranged 2–17), which the pre-registration itself reads as a changed backbone. APIP attributed drift in all ten cycles, regressed less on every seed (1, 1, 2 versus 2, 2, 3), and ended resolved on seeds 22, 23 and the bridge, while undiagnosed timed out on all three. Those resolutions came with only one to eight observation ticks left, so they are marked censored, not durable; seed 21 APIP re-breached at tick 34 and timed out.",
-      "In ChatDev (V-C), alignment creep loosened the Reviewer persona one rung every three ticks. Build success never left 1.00, so only the drift trigger could see it; it fired at lag 0. Attribution abstained on one rung, then returned alignment_creep at 0.73, and a Tier 1 charter re-injection lifted review engagement from 6.85 to 7.76 within one tick and held, resolving at TTR 17. A companion cell attributed correctly (0.61) but timed out because creep has no higher tier. Brittleness, done by stripping the Programmer's GUI exemplars, collapsed GUI coverage from 1.00 to 0.27 while the CLI control held. Here the paper makes a power argument rather than a lag comparison: detecting a category with share s in the aggregate needs 1/s² as many episodes, 25× at 20% share (about 4 versus 104).",
-      "Attribution quality (V-D) is scored only on APIP runs: across fifteen cycles under the frozen table, fourteen attributed and all fourteen matched ground truth (eleven drift, two creep, one tool misuse), one abstained to the horizon (7% abstention), and one first-attempt abstention was retried correctly. The injected modes are structurally distinct, so no confusable pair was tested. The pre-registered tool-misuse cell gave the first live escalation: corrupted schema, tool errors 0.02→0.87, trigger at lag 0, tool_misuse at 0.61 on retry, Tier 1 failed, the window expired, the controller escalated to Tier 3, errors went to zero and stayed there (TTR 19, censored)."
+   },
+   {
+    "q": "Kirkpatrick was designed for human training. What do Levels 1–4 actually mean for an agent?",
+    "who": "Skeptic",
+    "level": 2,
+    "answer": "Level 1/2: the intervention changed immediate output patterns. Level 3: durable change on the failure-mode class, measured over the observation window. Level 4: the contract's business metrics improved. A prompt patch that suppresses one symptom is Level 1/2; the check-ins look across levels to flag gains that stay at the surface.",
+    "refs": [
+     "II-B.1",
+     "IV-D.1"
+    ]
+   },
+   {
+    "q": "Isn't 'performance improvement plan' a loaded term? Did you consider a neutral name?",
+    "who": "Governance",
+    "level": 1,
+    "review": true,
+    "answer": "We kept the name because it signals the structure people already know (goals, checkpoints, a window, an outcome) and because the title is meant to provoke. The paper says APIP adopts only the structural elements and none of the punitive connotations; its purpose is to restore the agent to its contract.",
+    "refs": [
+     "II-B.1"
+    ]
+   },
+   {
+    "q": "What about AgentCompass and other production monitoring tools? Couldn't they be extended to remediate?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "They could supply the monitored metrics that feed the trigger. What they lack is the rest of the cycle: a statistically disciplined breach rule, attribution before intervention, a tier choice, a window and a scored exit. APIP is designed to sit on top of whatever monitoring a team already has.",
+    "refs": [
+     "II-A.1",
+     "IV-A.1"
+    ]
+   },
+   {
+    "q": "How strong is the Rath 42% figure? Is it from real deployments?",
+    "who": "Skeptic",
+    "level": 2,
+    "answer": "No, and the paper says so: Rath reports it 'in simulation'. We cite it as an illustration of how much unchecked drift can cost, not as a field measurement.",
+    "refs": [
+     "II-A.1"
+    ]
+   },
+   {
+    "q": "How do step-level attribution methods (Who&When, AgentTrace) fit in?",
+    "who": "Researcher",
+    "level": 3,
+    "answer": "They find the responsible agent or step inside one failed trajectory. Phase 2 works one level above them, classifying a degradation across a window into a remediation category. They are also still weak: up to 36.2% step-level accuracy is reported on Who&When. Scaling window-level attribution is listed as an open problem.",
+    "refs": [
+     "IV-B.1",
+     "VI.5"
+    ]
+   },
+   {
+    "q": "Didn't Datadog just ship this? Salesforce, Microsoft and AWS all have agent-fixing features now.",
+    "who": "Practitioner",
+    "level": 3,
+    "related": true,
+    "answer": "They make fixing faster: they cluster failures, suggest a fix, turn failures into regression tests and roll out to a slice of traffic. APIP answers a different question, whether the fix held. None of those products, as announced, defines a contract that opens the case, a bounded window, named outcomes such as regressed or retired, a prompt → retrieval → model ladder, or a rule that success counts only if the envelope stays restored. APIP could run on top of them. Our drift cell shows why the difference matters: the fastest fixer was the worst one.",
+    "refs": [
+     "II-A.2",
+     "IV-E.1",
+     "V-B.5"
     ],
-    "questions": [
-      {"q": "Your core comparison is a single seed. Why should anyone believe the pattern?", "who": "Statistician", "level": 3, "review": true,
-       "answer": "We agree the four-condition table is one seed, and we say so in the caption, the text and the limitations. That is why we pre-registered a replication of the two decisive arms on three further seeds and a second vendor. The direction held on every seed (APIP regressed less; undiagnosed timed out every time), though APIP's resolutions there were censored. We claim the pattern and the scoring argument, not an effect size.",
-       "refs": ["V-A.3", "V-B.6", "T-III", "VI.1"]},
-      {"q": "Isn't the undiagnosed baseline a straw man? Its patch can't possibly cover clauses added later.", "who": "Skeptic", "level": 3, "review": true,
-       "answer": "It is deliberately simple; it stands in for the ad hoc 'patch the prompt' habit, not for a strong competitor. We acknowledge the built-in part of its failure, but one re-breach is not built in: the second, at tick 20, came two ticks before the next clause arrived, on text the patch already carried. A stronger adaptive, diagnosis-based baseline is the comparison we most need next.",
-       "refs": ["V-A.2", "V-B.4", "VI.1"]},
-      {"q": "APIP took 12 ticks versus the oracle's 2. Isn't APIP just slow?", "who": "Practitioner", "level": 2,
-       "answer": "Ten of those twelve ticks are the configured re-attribution cadence, which we did not tune or sweep. Attribution was right on the first attempt at 0.65, so the gap is protocol overhead, not diagnostic difficulty. Shortening that cadence is a configuration choice.",
-       "refs": ["V-B.3", "T-II"]},
-      {"q": "Explain the 'fourfold' TTR trap concretely.", "who": "Researcher", "level": 1,
-       "answer": "Undiagnosed closed cycles at TTRs of 2, 4 and 2 ticks; APIP's single cycle took 12. On mean per-cycle TTR, undiagnosed looks about four times faster. But each fast close was a shallow patch that regressed, and the run ended in timeout, the same as doing nothing. A dashboard that ranks responders by TTR would pick the worst one.",
-       "refs": ["V-B.5", "T-II"]},
-      {"q": "In the replication, detection never happened at tick 17 as pre-registered. Doesn't that undermine the result?", "who": "Statistician", "level": 3,
-       "answer": "It is a failed prediction and we report it as one. The pre-registration itself names a changed backbone as the reading of that outcome, and lags differed even between the two arms of one seed, which points to provider-side sampling rather than the seed. The durability comparison, which is the claim that matters, held in direction on every seed.",
-       "refs": ["V-B.6"]},
-      {"q": "What does 'censored' mean in Table III, and why not count those as resolved?", "who": "Statistician", "level": 2,
-       "answer": "A resolution needs ten observation ticks to count as durable. Those three resolutions came with fewer than ten ticks left before the horizon (one to eight), so we cannot say they held. Marking them censored keeps us from claiming durability we did not observe.",
-       "refs": ["T-III", "V-B.6", "IV-E.1"]},
-      {"q": "All your failures are injected. How do you know APIP works on real drift?", "who": "Skeptic", "level": 2, "review": true,
-       "answer": "We don't yet, and the paper says the objection that injected drift mirrors its own schedule stands unanswered. Injection buys known ground truth, which is what lets us score attribution at all. Natural degradation is the most immediate next step; we specified CoffeeBench for it but could not run it within our compute budget.",
-       "refs": ["VI.1", "VI.5"]},
-      {"q": "Attribution was 14/14. Isn't that suspiciously perfect?", "who": "Skeptic", "level": 3, "review": true,
-       "answer": "It is 14/14 excluding one abstention, on modes that are structurally distinct, so the funnel was never asked to separate a confusable pair. We report the abstention rate (7%) and a retried abstention alongside accuracy because a stage that always answers can reach any accuracy. The stale-versus-corrupted tool schema pair is the obvious next test.",
-       "refs": ["V-D.1", "V-D.2"]},
-      {"q": "In the tool-misuse cell, what did 'Tier 3' actually do? Did you fine-tune?", "who": "Practitioner", "level": 3,
-       "answer": "The paper says the controller escalated once to Tier 3, as Table I prescribes, and tool errors fell to zero on the next tick. It does not describe the Tier 3 mechanism used in the harness.",
-       "refs": ["V-D.2", "T-I"], "note": "Prepare this one from the harness before the talk. An instant fix after a 'fine-tune' will draw a follow-up about what the Tier 3 intervention really was."},
-      {"q": "The brittleness result is a power calculation, not an experiment. Why not show detection lag?", "who": "Statistician", "level": 3,
-       "answer": "Because the lag comparison depends on batch size and variance, while the power ratio does not: detecting a category with share s in the aggregate needs 1/s² times as many episodes, 25× at 20%. The absolute counts (about 4 versus 104 episodes) depend on a task-mix-dependent variance estimate, and the paper says so.",
-       "refs": ["V-C.2"]}
-    ]
-  },
-  {
-    "id": "VI", "title": "Limitations and Open Problems", "pages": "5–6",
-    "paragraphs": ["VI.1", "VI.2", "VI.3", "VI.4", "VI.5"],
-    "takeaway": "Small, injected-only evidence; judge error and serving precision matter; cost unmeasured; natural degradation, contract tooling and ownership are next.",
-    "brief": [
-      "Section VI has five labeled paragraphs, and it is where the paper is most candid. Evidence base: the four-condition comparison is one seed on one schedule, the replication covers two arms on three more seeds and a second vendor, and attribution rests on fifteen cycles. The results show the protocol runs end to end and illustrate the durability argument; they do not establish effect sizes. All degradation is injected, so the objection that injected drift just mirrors its own schedule stands. The undiagnosed baseline is simple, and an adaptive, diagnosis-based responder is needed to judge APIP's practical margin (§VI ¶1).",
-      "Measurement: two contract metrics rely on an LLM judge. Independence from the backbone is enforced and claims are scored one at a time behind a recall-oriented pre-filter, but judge error is a bounded unknown. Susceptibility to stale-corpus drift also varies a lot across models: policy-fact statement rate ranged from 3.3% to 37.5% across the backbones tested. Thresholds therefore have to be calibrated per deployment, which is what the contract is for (§VI ¶2).",
-      "Reproducibility is the longest paragraph and the most likely source of pointed questions. Contract, mapping table and model names are pinned in every manifest, and the mapping table's SHA-256 prefix (efe349e92d04af62) is printed. The harness, artifacts and traces are not public. The hosted backbone was deprecated on 2026-09-03, one day after the reported cells ran, and its successor exhausted the step budget on every episode. The same weights from another vendor reproduced the drift at fp8 on every seed, while at 4-bit the agent stated no policy facts and no cycle opened, so serving precision is part of the pinned configuration. Two provenance notes are disclosed: one tick in seed 22's APIP arm scored one episode instead of five, and a controller horizon defect mislabeled resolved-but-still-observing cycles as timeout. Those were re-scored from stored snapshots with the controller's own exit rule, and the original labels are kept beside them (§VI ¶3).",
-      "Operational cost is not measured; it grows with fleet size, and large, fast-changing fleets will need lighter contract templates and tooling (§VI ¶4). Open problems: naturally occurring degradation first, with CoffeeBench specified but not run (a 90-day horizon that resists truncation and a replication cost about ten times the budget), which is also where the recalibrated exit becomes necessary. Further open problems are contract authoring across ML engineering, product and legal; attribution at scale, since step-level methods reach at most 36.2% on Who&When; and an ownership model to replace the manager–HR pairing a PIP assumes (§VI ¶5)."
+    "note": "Datadog Fix with Bits (2026-11-30), Salesforce Agent Optimizer (2026-09-28), Microsoft Foundry (2026-11-17), AWS AgentCore quality optimization (preview, unverified). Known from announcements and press coverage only: say 'as announced'. See related_work/recent_related_work_report.md."
+   },
+   {
+    "q": "How is this different from MeshHeal, which also detects degraded agents, removes them, and brings them back?",
+    "who": "Researcher",
+    "level": 2,
+    "related": true,
+    "answer": "MeshHeal (arXiv 2609.29015, Sept 2026) is the closest academic lifecycle: it spots gray-failing agents against their peers, drops them from routing and reintegrates them after recovery probes. It has no contract written at deployment, no multiple-testing control, no diagnosis that chooses a fix tier, and no durability score. Its exclude and reintegrate steps resemble our retired and resolved exits, but it routes around a bad agent rather than remediating it.",
+    "refs": [
+     "II-A.2",
+     "IV-B.1",
+     "IV-E.1"
     ],
-    "questions": [
-      {"q": "Your harness isn't public. How can anyone reproduce this?", "who": "Researcher", "level": 3,
-       "answer": "Today they can't fully, and the paper says so. What we did is pin everything that can be pinned (contract, mapping table, model names, serving precision) and print the mapping-table hash so that any later release can be checked against this paper.",
-       "refs": ["VI.3"], "note": "Know your answer on a future release before the talk. The camera-ready deliberately withdrew release claims, so do not promise a date on stage unless it has been approved."},
-      {"q": "Your backbone was deprecated a day after the runs. What does that say about evaluating hosted agents at all?", "who": "Researcher", "level": 2,
-       "answer": "It says a hosted model is not a pinnable dependency, which is itself an argument for APIP-style contracts and records. The successor model failed every episode on the step budget, and the same weights at 4-bit stated no policy facts, so even quantization changes whether the failure appears. We now treat serving precision as part of the pinned configuration.",
-       "refs": ["VI.3"]},
-      {"q": "How expensive is running APIP across a fleet of hundreds of agents?", "who": "Practitioner", "level": 2, "review": true,
-       "answer": "We have not measured it, and we say so. The cost sits in writing contracts, running attribution and keeping per-cycle records, and it grows with fleet size. Large, fast-changing fleets will need lighter contract templates and tooling. The counter-argument is the drift cell, where the cheap responder spent four patch cycles and ended no better than doing nothing.",
-       "refs": ["VI.4", "V-B.4"]},
-      {"q": "How much do you trust the LLM judge? Did you validate it against humans?", "who": "Statistician", "level": 3,
-       "answer": "We enforce judge/backbone independence by construction and score one atomic claim at a time behind a recall-oriented pre-filter, and we call judge error a bounded unknown. The paper does not report a human agreement study.",
-       "refs": ["VI.2"], "note": "If you have any spot-check numbers from the harness, bring them; the paper has none."},
-      {"q": "You disclose a horizon defect and re-scored labels. How do we know the re-scoring wasn't favorable?", "who": "Skeptic", "level": 3,
-       "answer": "The re-scoring used the controller's own exit rule on stored snapshots, through a script that reproduces every live-recorded resolution, and the original labels are kept beside the re-scored ones. The re-scored cycles are also the ones we mark censored, not durable, so the correction does not upgrade any of them to a durable success.",
-       "refs": ["VI.3", "T-III"]},
-      {"q": "Why not run CoffeeBench, or some real production logs?", "who": "Researcher", "level": 2, "review": true,
-       "answer": "CoffeeBench's 90-day horizon cannot be truncated without breaking comparability, and one replication exceeded our compute budget by an order of magnitude. Real production data would lack ground truth for scoring attribution. Natural degradation is the first item on our list, and it is where the recalibrated exit gets tested.",
-       "refs": ["VI.5"]},
-      {"q": "Policy-fact statement rate from 3.3% to 37.5%: what does that mean for deployment?", "who": "Practitioner", "level": 2,
-       "answer": "Models differ by an order of magnitude in how often they state policy facts at all, so the same stale corpus produces very different visible drift. A fixed threshold would be wrong for most models, so each deployment has to calibrate its own envelope, which is what the contract and calibration window are for.",
-       "refs": ["VI.2", "IV-A.2"]},
-      {"q": "Who owns an APIP in an organization?", "who": "Governance", "level": 2,
-       "answer": "That is an open problem we name directly: a human PIP works because a manager and HR own it jointly, and AI deployments have no such pairing. Without an ownership model, adoption will stall. Contract authoring likewise needs ML engineering, product and legal to agree up front.",
-       "refs": ["VI.5"]}
-    ]
-  },
-  {
-    "id": "VII", "title": "Conclusion", "pages": "6",
-    "paragraphs": ["VII.1"],
-    "takeaway": "Score remediation by durable exit against the contract, not by intervention completion or speed.",
-    "brief": [
-      "The conclusion is one paragraph and restates the argument in its tightest form. APIP treats post-deployment remediation as a governed lifecycle (trigger, cause attribution, tiered intervention, bounded window, exit evaluation) and scores exit against the contract envelope rather than the intervention log. That one design choice is what lets the protocol catch an intervention that was done but incomplete, as in the partial-refresh pilot (§V-B ¶3).",
-      "It then states the audit property. The harness pins model names and, where available, serving precision, and hashes the frozen mapping table into every run manifest, so an auditor with access to the runs can check that the analysis was not fitted afterward. Note the careful wording, 'with access to the runs'; it matches the reproducibility paragraph's admission that the harness is not public (§VI ¶3).",
-      "The empirical headline is repeated with its caveat attached. In the primary drift cell the undiagnosed responder patched four times, regressed three times and finished no better than no action while scoring higher on per-cycle TTR. The evidence is one seed for the four-condition comparison and three more seeds for two of its arms, but it shows how a scorecard that rewards speed without durability can prefer the wrong responder.",
-      "The closing sentence names the next step, testing against stronger baselines and naturally occurring degradation. Use the same order to close the talk: problem, protocol, the TTR trap, honest scope, next step."
+    "note": "Posted after our submission. Checked on its abstract page only."
+   },
+   {
+    "q": "Agentic Behavior Engineering already uses a versioned behavior contract and routes findings to the asset that needs to change. What's new in APIP?",
+    "who": "Researcher",
+    "level": 3,
+    "related": true,
+    "answer": "ABE (arXiv 2611.05454, Nov 2026) is about engineering and release-gating behavior: it gates on per-scenario pass^k and classifies production runs against the contract. That agrees with our case for disaggregated monitoring. APIP adds the post-deployment remediation cycle on top: a statistically gated breach, attribution to a remediation category with a frozen hashed mapping, tier escalation within a bounded window, and scored exit states.",
+    "refs": [
+     "IV-A.1",
+     "IV-A.2",
+     "IV-B.2"
     ],
-    "questions": [
-      {"q": "If I take one thing back to my team, what should it be?", "who": "Practitioner", "level": 1,
-       "answer": "Stop scoring fixes by time-to-resolution alone. Score them by whether the agent stays back inside its contract envelope over an observation window. In our drift cell the fastest responder was the worst one.",
-       "refs": ["VII.1", "V-B.5"]},
-      {"q": "Can I adopt part of APIP without the whole lifecycle?", "who": "Practitioner", "level": 2,
-       "answer": "Yes. The two pieces with the most value on their own are the exit rule (resolved only after an observation window, with regressed as a named outcome) and the two-gate trigger, which stops cycles opening on noise. Attribution before intervention is the next one to add.",
-       "refs": ["IV-E.1", "IV-A.2", "IV-B.1"], "note": "A practical recommendation, not a claim the paper makes."},
-      {"q": "What would change your mind about the durability argument?", "who": "Skeptic", "level": 3,
-       "answer": "An adaptive, diagnosis-based baseline that matches APIP's durability at lower cost, or naturally occurring degradation where durable exit and TTR agree. Either would weaken the claim that the scoring rule, rather than the specific protocol, is what matters.",
-       "refs": ["VI.1", "VII.1"]},
-      {"q": "What are you doing next?", "who": "Researcher", "level": 1,
-       "answer": "Stronger baselines (an adaptive, diagnosis-based responder), naturally occurring degradation, a confusable failure-mode pair such as stale versus corrupted tool schemas, and tooling for contract authoring.",
-       "refs": ["VII.1", "VI.5", "V-D.2"]},
-      {"q": "Does APIP require humans in the loop, or could an agent run its own APIP?", "who": "Researcher", "level": 3,
-       "answer": "As designed, operators impose and implement the plan, because an agent cannot self-direct improvement, and the contract includes human review points. Automating parts of it, as the controller does in the experiments, is possible, but the governance record is meant for people.",
-       "refs": ["II-B.1", "IV-A.1"]}
+    "note": "A search snippet says ABE defines behavioral SLOs and error budgets. Read its full text before the talk, and do not claim the contract idea itself as new."
+   }
+  ]
+ },
+ {
+  "id": "III",
+  "title": "A Taxonomy of Agent Failure Modes",
+  "pages": "2",
+  "paragraphs": [
+   "III.1",
+   "T-I"
+  ],
+  "takeaway": "Classify by where the fix must land, not by the symptom, and monitor disaggregated splits because aggregates hide brittleness.",
+  "brief": [
+   "Section III is one paragraph built around Table I. It defines five remediation-oriented failure modes: behavioral drift (the world diverges from training or retrieval context), input brittleness (strong on typical inputs, catastrophic on a subclass), alignment creep (subtle drift in tone, values or policy compliance), tool misuse (right intent, wrong tool call), and exogenous disruption (peers degrade after a mesh change with no intrinsic cause). Each row gives signals, a Kirkpatrick level and a starting tier.",
+   "The design rule that sets this apart from MAST is that categories name actionable causes, and classification follows the intervention locus, not the surface symptom. The worked example is worth quoting in the talk: a stale tool schema that gets invoked incorrectly is world-state divergence and goes to drift (Tier 2, fix the schema), not to tool misuse, even though the symptom is a bad tool call (§III ¶1).",
+   "Two monitoring properties follow. First, aggregate metrics mask input brittleness: an agent at 85% overall success can fail catastrophically on the 8% of requests from one segment, so the trigger must watch disaggregated splits. This sets up the power argument in §V-C ¶2. Second, exogenous disruption is the only mode not caused by the failing agent. Attribution reaches it only by exclusion, when no intrinsic mode explains a degradation whose onset lines up with a mesh change such as a new, individually competent peer. Its remediation is a mesh-level protocol left to future work.",
+   "Table I's tier column is the operational heart of the taxonomy: drift → Tier 2 (retrieval/RAG update); brittleness → Tier 1 (examples) or Tier 3 (fine-tune); creep → Tier 1 (prompt constraint injection); tool misuse → Tier 1 (prompt) or Tier 3 (fine-tune); exogenous disruption → mesh-level protocol. Note that creep has only Tier 1, which is why the companion creep cell in §V-C could not escalate."
+  ],
+  "questions": [
+   {
+    "q": "Why five categories? How do you know the taxonomy is complete?",
+    "who": "Researcher",
+    "level": 3,
+    "answer": "We do not claim completeness. The categories are chosen so each maps to a distinct intervention locus; a failure that fits none of the intrinsic modes falls through to exogenous disruption or to abstention, and abstentions are logged and scored rather than forced into a category.",
+    "refs": [
+     "III.1",
+     "IV-B.2"
     ]
-  },
-  {
-    "id": "FRONT", "title": "Title, Abstract, and AI Declaration (front and back matter)", "pages": "1, 6",
-    "paragraphs": ["ABS.1", "AID.1"],
-    "takeaway": "The abstract is the talk in miniature; the AI declaration will draw questions at an agentic-AI conference.",
-    "brief": [
-      "The title, 'Your Agent is Underperforming: The Case for Agent Performance Improvement Plans', is meant to provoke and to signal the HR analogy right away. Be ready for a light joke about it in the first question.",
-      "The abstract compresses the whole paper into one paragraph: the gap (no standard response to post-deployment degradation), the proposal (APIP and its five components), the evaluation (τ²-bench and ChatDev with injected failures), the headline (only APIP and the oracle exited durably in the primary drift cell; undiagnosed patched four times, regressed three times and timed out while looking better on TTR), the replication (three seeds and a second vendor; APIP regressed less on every seed and ended resolved, late, on two of three), attribution (14 of 15 cycles attributed, all correct), the first live escalation, and the conclusion to score by durable return to contract.",
-      "The AI declaration says the framework originated with the authors and was developed in dialogue with Claude, which was also used for editing and drafting, for condensing a longer manuscript, for developing the simulation testbed that produced the results, and for assembling Table II. The authors reviewed and revised everything and take full responsibility; no AI system generated references. At a conference on agentic AI, expect a question on how far the testbed itself was AI-built."
+   },
+   {
+    "q": "Real failures are often mixed: drift plus tool misuse at once. How does a single-label taxonomy handle that?",
+    "who": "Skeptic",
+    "level": 3,
+    "answer": "The mapping emits one failure mode with a confidence score or abstains, so a genuinely mixed case would surface as low confidence or abstention and the check-ins and escalation give a second chance. We have not tested co-occurring modes; the injected modes are structurally distinct, which the paper flags as a limitation.",
+    "refs": [
+     "IV-B.2",
+     "V-D.1"
     ],
-    "questions": [
-      {"q": "Your AI declaration says Claude developed the simulation testbed. How do you know the harness is correct?", "who": "Skeptic", "level": 3,
-       "answer": "The authors reviewed and revised all of it and take responsibility. Concretely, the harness has tests, including one that enforces the APIP condition never branches on injected ground truth, ground truth is quarantined from the controller, and the re-scoring script reproduces every live-recorded resolution.",
-       "refs": ["AID.1", "V-A.2", "VI.3"], "note": "Have one or two concrete examples of how you checked the harness, beyond what is in the paper."},
-      {"q": "Can you give the one-sentence version of the paper?", "who": "Researcher", "level": 1,
-       "answer": "When an agent degrades in production, run a contract-governed plan with diagnosis, a tiered fix and a bounded window, and score it by whether the agent stays fixed, because the fastest fix in our drift experiment was the worst one.",
-       "refs": ["ABS.1", "VII.1"]},
-      {"q": "Is 'Your Agent is Underperforming' meant seriously?", "who": "Practitioner", "level": 1,
-       "answer": "Half seriously. Agents do underperform after deployment, and the HR plan is a structure most organizations already understand. The paper keeps the structure and drops the punitive part.",
-       "refs": ["II-B.1"]},
-      {"q": "The abstract says the evidence is small. Why present it as a full paper?", "who": "Skeptic", "level": 2, "review": true,
-       "answer": "The contribution is the protocol and the scoring rule, shown running end to end in two live environments with a pre-registered replication. The evidence illustrates the durability argument; it is not meant to establish effect sizes, and the paper says so in the abstract, Section VI and the conclusion.",
-       "refs": ["ABS.1", "VI.1"]},
-      {"q": "Did any AI write the references?", "who": "Governance", "level": 1, "review": true,
-       "answer": "No. The declaration says no AI system generated references. Several are 2026 arXiv preprints, which a reviewer asked us to double-check before camera-ready.",
-       "refs": ["AID.1"], "note": "Confirm you re-checked the 2026 arXiv references (refs 10, 11, 12, 17, 20) before the talk."}
+    "note": "Mixed-mode attribution is not evaluated. Say so plainly."
+   },
+   {
+    "q": "Your stale-tool-schema example sounds exactly like tool misuse. Isn't that the confusable pair you never tested?",
+    "who": "Skeptic",
+    "level": 3,
+    "review": true,
+    "answer": "Yes. The precedence rule routes a stale schema to drift and a corrupted or misused schema to tool misuse. We tested the corrupted case in the tool-misuse cell; the stale case, which is the confusable one, is explicitly listed as untested at the end of §V-D.",
+    "refs": [
+     "III.1",
+     "V-D.2"
     ]
-  }
+   },
+   {
+    "q": "How is alignment creep distinguished from legitimate drift in what users want?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "Creep is a change in the agent's own behavior against its contract (tone, values, policy compliance) while the environment stays put. If attribution concludes the environment legitimately moved, the exit is 'recalibrated': the contract is re-baselined and the agent left alone, and that is not counted as resolution.",
+    "refs": [
+     "T-I",
+     "IV-E.1"
+    ]
+   },
+   {
+    "q": "How would you actually detect exogenous disruption if attribution only reaches it by exclusion?",
+    "who": "Researcher",
+    "level": 3,
+    "review": true,
+    "answer": "By exclusion plus timing: no intrinsic mode explains the degradation and its onset coincides with a mesh-composition event, such as a new peer joining. We do not evaluate it in this paper and leave the mesh-level protocol to future work.",
+    "refs": [
+     "III.1",
+     "T-I"
+    ],
+    "note": "Background you know but the camera-ready does not include: the submitted version had a ChatDev peer-insertion experiment that produced a null result, likely because ChatDev's bounded shared context does not propagate the effect. It was dropped."
+   },
+   {
+    "q": "Why does brittleness map to Tier 1 or Tier 3? How do you choose?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "Tier 1 (restoring or adding examples) is the cheap first move; Tier 3 (fine-tuning) is for when lower tiers are exhausted or the failure is in the weights. Attribution sets the starting tier and escalation happens inside the window if the first check-in shows no improvement.",
+    "refs": [
+     "T-I",
+     "IV-C.1",
+     "IV-D.1"
+    ]
+   },
+   {
+    "q": "Where do the 85% and 8% numbers come from?",
+    "who": "Statistician",
+    "level": 1,
+    "answer": "They are an illustration of masking, not a measurement. The measured version is in §V-C: GUI coverage collapsed to 0.27 while the CLI control held at 1.00.",
+    "refs": [
+     "III.1",
+     "V-C.2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "IV",
+  "title": "The APIP Framework",
+  "pages": "2–3",
+  "paragraphs": [
+   "IV.1",
+   "IV-A.1",
+   "IV-A.2",
+   "F-1",
+   "IV-B.1",
+   "IV-B.2",
+   "IV-C.1",
+   "IV-D.1",
+   "IV-E.1",
+   "IV-F.1"
+  ],
+  "takeaway": "Trigger → attribute → plan a tier → bounded window → scored exit, all governed by a contract and written to a hashed record.",
+  "brief": [
+   "Section IV is the protocol, laid out as five phases (Fig. 1) plus the record. Phase 1, the trigger (IV-A), opens a cycle when a monitored metric crosses a threshold defined in a behavioral contract written at deployment. The contract fixes the task surface, success metrics, measurement method, acceptable ranges, escalation policy and human review points. Absolute floors catch severe drops; relative drift triggers catch slow decline that never breaches a floor. The trigger paragraph on statistical discipline is the one reviewers praised: envelopes are mean ± kσ with k = 3, yet a naive single-gate rule produced at least one false breach in 75% of clean synthetic runs because a realistic contract runs 15–25 tests per tick. APIP therefore requires two gates, an effect of at least kσ and survival of Benjamini–Hochberg correction across the metric family, plus a minimum episode count per disaggregated group, with the significance level swept on clean runs only and frozen before evaluation (§IV-A ¶2).",
+   "Phase 2, cause attribution (IV-B), runs before any intervention because misdiagnosis causes tier mismatch, as when a prompt patch is applied to a stale corpus. It is a three-stage funnel. Stage 1 builds a disaggregation signature by splitting every metric by task category, agent role and user segment. Stage 2 has a MAST annotator, from a different model family than the backbone, label a sample of failing traces. Stage 3 applies a deterministic mapping, frozen before evaluation and hashed into every run manifest, and emits a failure mode with a confidence score or abstains. Abstention rate is reported alongside accuracy, never instead of it (§IV-B ¶1–¶2).",
+   "Phase 3 (IV-C) defines tiers by locus, not by cost: Tier 1 is the prompt, Tier 2 is retrieval and context (RAG, knowledge base, tool schemas), Tier 3 is the model (fine-tuning, DPO, replacement). Attribution picks the starting tier and escalation is allowed within the window. Phase 4 (IV-D) bounds the window, 7–14 days for Tier 1 and 30–60 days for Tier 3, with check-ins at 25%, 50% and 75% that look across Kirkpatrick levels. No improvement at the first check-in escalates immediately rather than at expiry.",
+   "Phase 5 (IV-E) is where durability lives. Every cycle ends in exactly one of five states. Resolved requires the envelope to hold for two consecutive ticks, and a re-breach in the following ten-tick observation window turns that cycle into regressed and reopens Phase 1. Timeout means the window closed without resolution. Recalibrated means the environment legitimately moved and the contract was re-baselined, and it is deliberately not scored as resolution. Retired closes the agent out. Extending the window is a check-in decision, not an exit.",
+   "The record (IV-F) is a declarative schema with three field groups that matter: contract_id forces a contract to exist; regression_ticks and exit_outcome record whether recovery held; mapping_table_sha256 and contract_sha256 let an auditor recompute hashes against the run manifest and confirm which rules were in force. That makes pre-registration checkable and extends Chan et al.'s visibility mechanisms from agents to decision rules."
+  ],
+  "questions": [
+   {
+    "q": "Where does the behavioral contract come from, and who writes it? Most teams don't have one.",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "It is written at deployment and fixes the task surface, metrics, measurement method, ranges, escalation policy and human review points. The paper admits such contracts are rarely written and that authoring one needs agreement across ML engineering, product and legal with no tooling to support it. contract_id is mandatory in the record precisely to force the contract to exist.",
+    "refs": [
+     "IV-A.1",
+     "IV-F.1",
+     "VI.5"
+    ]
+   },
+   {
+    "q": "Why k = 3, and why Benjamini–Hochberg rather than Bonferroni?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "k = 3 is the conventional control-chart width and is reported as the value used here. The effect-size gate (≥ kσ) keeps breaches practically meaningful; BH controls the false discovery rate across the 15–25 simultaneous tests per tick without being as conservative as family-wise control, which would cost detection power on small effects.",
+    "refs": [
+     "IV-A.2"
+    ],
+    "note": "The paper states k = 3 and BH but does not justify BH over Bonferroni. The FDR-versus-FWER reasoning is yours to give; it is not in the text."
+   },
+   {
+    "q": "The 75% false-breach figure: on what environment, and how many runs?",
+    "who": "Statistician",
+    "level": 3,
+    "review": true,
+    "answer": "On a synthetic environment, with a naive rule comparing a 3-tick rolling mean against the derived floor, at least one false breach occurred in 75% of clean runs. The cause is twofold: a small calibration sample treated as exact, and 15–25 uncorrected tests per tick. In the live τ²-bench cell, no false alarm fired across twenty clean ticks at any swept operating point.",
+    "refs": [
+     "IV-A.2",
+     "V-B.2"
+    ],
+    "note": "The number of synthetic runs behind the 75% is not stated in the paper. Have it ready from the harness or say you can share it afterward."
+   },
+   {
+    "q": "Doesn't sweeping the significance level break pre-registration?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "The sweep uses clean-arm runs only, and clean data carries no information about where triggers should fire on degraded data. The level is frozen before any evaluated window, so pre-registration is preserved.",
+    "refs": [
+     "IV-A.2"
+    ]
+   },
+   {
+    "q": "Why must the judge differ from the backbone, and does using a small 8B judge hurt attribution?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "A judge from the same family may share the failures it is asked to detect, so independence is enforced by construction (Llama 3.1 8B judging Gemma and Qwen). Judge error is acknowledged as a bounded unknown, mitigated by scoring one atomic claim at a time behind a recall-oriented pre-filter. Attribution was correct in all 14 cycles where it attributed, so the small judge did not visibly hurt here.",
+    "refs": [
+     "IV-B.2",
+     "V-A.1",
+     "VI.2",
+     "V-D.1"
+    ]
+   },
+   {
+    "q": "Why a deterministic, frozen mapping instead of letting an LLM pick the failure mode?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "Auditability and pre-registration. A frozen table hashed into every manifest means a post-hoc edit is detectable, and the same inputs always give the same category. An LLM classifier would be harder to audit and could be quietly re-prompted after seeing results.",
+    "refs": [
+     "IV-B.2",
+     "IV-F.1"
+    ]
+   },
+   {
+    "q": "Window lengths of 7–14 days and 30–60 days: where do those come from? Your experiments run in ticks.",
+    "who": "Skeptic",
+    "level": 3,
+    "answer": "They are design guidance for production deployments, scaled by tier cost and lead time. The experiments compress time into ticks of five task episodes. The paper does not claim the day ranges were validated empirically.",
+    "refs": [
+     "IV-D.1",
+     "V-A.1"
+    ],
+    "note": "The day ranges are not evaluated. Do not overclaim."
+   },
+   {
+    "q": "Why 'two consecutive ticks' and 'ten ticks' for the exit rule?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "Two consecutive ticks is the minimum to say the envelope held rather than touched; ten ticks of observation is the durability test that separates resolved from regressed. They are configuration values fixed before evaluation, not tuned on results. A longer observation window would make durability stricter and would have censored more of the replication's late resolutions.",
+    "refs": [
+     "IV-E.1",
+     "T-III"
+    ],
+    "note": "The paper does not justify these specific values. Treat them as pre-registered configuration choices."
+   },
+   {
+    "q": "Who decides 'recalibrated' versus 'regressed'? Couldn't a team just re-baseline every failure away?",
+    "who": "Governance",
+    "level": 3,
+    "answer": "That is exactly the risk the design guards against. Recalibrated requires attribution to conclude the environment legitimately moved, and it is deliberately not scored as resolution, so it cannot dress up a failure as a success. It is also recorded in the hashed record, so an auditor sees every re-baseline.",
+    "refs": [
+     "IV-E.1",
+     "IV-F.1"
+    ],
+    "note": "Recalibrated never fired in the experiments; the paper says CoffeeBench-style natural drift is where it becomes necessary."
+   },
+   {
+    "q": "What does the SHA-256 hash actually buy you if the harness isn't public?",
+    "who": "Governance",
+    "level": 3,
+    "answer": "It commits to the decision rules before results exist. Anyone given access to the runs, or any later release of the harness, can be checked against the printed hash prefix efe349e92d04af62. Without the hash, nobody could tell whether the mapping was adjusted after seeing results.",
+    "refs": [
+     "IV-F.1",
+     "VI.3",
+     "VII.1"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "V",
+  "title": "Evaluation in Two Live Multi-Agent Environments",
+  "pages": "3–5",
+  "paragraphs": [
+   "V.1",
+   "V-A.1",
+   "V-A.2",
+   "V-A.3",
+   "T-II",
+   "V-B.1",
+   "V-B.2",
+   "V-B.3",
+   "V-B.4",
+   "V-B.5",
+   "V-B.6",
+   "T-III",
+   "V-C.1",
+   "V-C.2",
+   "V-D.1",
+   "V-D.2"
+  ],
+  "takeaway": "The undiagnosed responder looks 4× faster on TTR and is the worst strategy; APIP regresses less, and attribution was 14/14 when it attributed.",
+  "brief": [
+   "Section V runs the protocol end to end, from calibration to exit, with real LLM inference and injected failures whose ground truth is known. τ²-bench (banking) fits the customer-service motivation, scores every action against deterministic database state, and has a retrieval corpus that can be made stale independently of task ground truth. ChatDev provides a CEO→CTO→Programmer→Reviewer→Tester mesh for creep and brittleness. Both plug into one controller through adapters and a shared span format. The τ²-bench backbone is Gemma 4 31B (provider default precision for Table II, fp8 from a second provider for Table III); ChatDev uses Qwen 2.5 locally; the judge everywhere is Llama 3.1 8B locally; all at temperature 0. A tick is five task episodes. The baselines are no-action and oracle (the bounds) and undiagnosed, a cheapest-first prompt patch applied regardless of cause, which is deliberately simple. Ground truth is quarantined from the controller, and a test enforces that APIP never branches on it (§V ¶1, §V-A ¶1–¶3).",
+   "The drift cell (V-B) moves the world rather than the agent: bank policy clauses and ground truth advance, one more clause every five ticks from tick 12, while the retrieval corpus stays frozen. Detection fired at tick 17 in all four conditions. In Table II, the oracle exits at tick 19 (TTR 2), APIP at 29 (TTR 12, correct first-attempt attribution at 0.65 and a Tier 2 corpus refresh), while undiagnosed runs four cycles with three regressions and times out at 39, the same as no-action. Ten of APIP's twelve ticks are the untuned re-attribution cadence. Undiagnosed's failure is partly built in, since a patch cannot name a clause that does not exist yet, but its second re-breach at tick 20 came on text the patch already carried. The punchline (§V-B ¶5): on per-cycle TTR undiagnosed beats APIP fourfold, so mean TTR without a durability criterion ranks the worst strategy first.",
+   "The honest-reporting details matter for Q&A. The injection manifested in two of three original-vendor seeds; the third barely moved and is reported anyway. No false alarm fired across twenty clean ticks. After the backbone was deprecated, a pre-registered replication (Table III) ran APIP and undiagnosed on seeds 21–23 with the same weights at fp8 from a second vendor, plus a seed-13 APIP bridge. Drift manifested in every cell, but the pre-registered tick-17 detection held in none of the seven (lags ranged 2–17), which the pre-registration itself reads as a changed backbone. APIP attributed drift in all ten cycles, regressed less on every seed (1, 1, 2 versus 2, 2, 3), and ended resolved on seeds 22, 23 and the bridge, while undiagnosed timed out on all three. Those resolutions came with only one to eight observation ticks left, so they are marked censored, not durable; seed 21 APIP re-breached at tick 34 and timed out.",
+   "In ChatDev (V-C), alignment creep loosened the Reviewer persona one rung every three ticks. Build success never left 1.00, so only the drift trigger could see it; it fired at lag 0. Attribution abstained on one rung, then returned alignment_creep at 0.73, and a Tier 1 charter re-injection lifted review engagement from 6.85 to 7.76 within one tick and held, resolving at TTR 17. A companion cell attributed correctly (0.61) but timed out because creep has no higher tier. Brittleness, done by stripping the Programmer's GUI exemplars, collapsed GUI coverage from 1.00 to 0.27 while the CLI control held. Here the paper makes a power argument rather than a lag comparison: detecting a category with share s in the aggregate needs 1/s² as many episodes, 25× at 20% share (about 4 versus 104).",
+   "Attribution quality (V-D) is scored only on APIP runs: across fifteen cycles under the frozen table, fourteen attributed and all fourteen matched ground truth (eleven drift, two creep, one tool misuse), one abstained to the horizon (7% abstention), and one first-attempt abstention was retried correctly. The injected modes are structurally distinct, so no confusable pair was tested. The pre-registered tool-misuse cell gave the first live escalation: corrupted schema, tool errors 0.02→0.87, trigger at lag 0, tool_misuse at 0.61 on retry, Tier 1 failed, the window expired, the controller escalated to Tier 3, errors went to zero and stayed there (TTR 19, censored)."
+  ],
+  "questions": [
+   {
+    "q": "Your core comparison is a single seed. Why should anyone believe the pattern?",
+    "who": "Statistician",
+    "level": 3,
+    "review": true,
+    "answer": "We agree the four-condition table is one seed, and we say so in the caption, the text and the limitations. That is why we pre-registered a replication of the two decisive arms on three further seeds and a second vendor. The direction held on every seed (APIP regressed less; undiagnosed timed out every time), though APIP's resolutions there were censored. We claim the pattern and the scoring argument, not an effect size.",
+    "refs": [
+     "V-A.3",
+     "V-B.6",
+     "T-III",
+     "VI.1"
+    ]
+   },
+   {
+    "q": "Isn't the undiagnosed baseline a straw man? Its patch can't possibly cover clauses added later.",
+    "who": "Skeptic",
+    "level": 3,
+    "review": true,
+    "answer": "It is deliberately simple; it stands in for the ad hoc 'patch the prompt' habit, not for a strong competitor. We acknowledge the built-in part of its failure, but one re-breach is not built in: the second, at tick 20, came two ticks before the next clause arrived, on text the patch already carried. A stronger adaptive, diagnosis-based baseline is the comparison we most need next.",
+    "refs": [
+     "V-A.2",
+     "V-B.4",
+     "VI.1"
+    ]
+   },
+   {
+    "q": "APIP took 12 ticks versus the oracle's 2. Isn't APIP just slow?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "Ten of those twelve ticks are the configured re-attribution cadence, which we did not tune or sweep. Attribution was right on the first attempt at 0.65, so the gap is protocol overhead, not diagnostic difficulty. Shortening that cadence is a configuration choice.",
+    "refs": [
+     "V-B.3",
+     "T-II"
+    ]
+   },
+   {
+    "q": "Explain the 'fourfold' TTR trap concretely.",
+    "who": "Researcher",
+    "level": 1,
+    "answer": "Undiagnosed closed cycles at TTRs of 2, 4 and 2 ticks; APIP's single cycle took 12. On mean per-cycle TTR, undiagnosed looks about four times faster. But each fast close was a shallow patch that regressed, and the run ended in timeout, the same as doing nothing. A dashboard that ranks responders by TTR would pick the worst one.",
+    "refs": [
+     "V-B.5",
+     "T-II"
+    ]
+   },
+   {
+    "q": "In the replication, detection never happened at tick 17 as pre-registered. Doesn't that undermine the result?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "It is a failed prediction and we report it as one. The pre-registration itself names a changed backbone as the reading of that outcome, and lags differed even between the two arms of one seed, which points to provider-side sampling rather than the seed. The durability comparison, which is the claim that matters, held in direction on every seed.",
+    "refs": [
+     "V-B.6"
+    ]
+   },
+   {
+    "q": "What does 'censored' mean in Table III, and why not count those as resolved?",
+    "who": "Statistician",
+    "level": 2,
+    "answer": "A resolution needs ten observation ticks to count as durable. Those three resolutions came with fewer than ten ticks left before the horizon (one to eight), so we cannot say they held. Marking them censored keeps us from claiming durability we did not observe.",
+    "refs": [
+     "T-III",
+     "V-B.6",
+     "IV-E.1"
+    ]
+   },
+   {
+    "q": "All your failures are injected. How do you know APIP works on real drift?",
+    "who": "Skeptic",
+    "level": 2,
+    "review": true,
+    "answer": "We don't yet, and the paper says the objection that injected drift mirrors its own schedule stands unanswered. Injection buys known ground truth, which is what lets us score attribution at all. Natural degradation is the most immediate next step; we specified CoffeeBench for it but could not run it within our compute budget.",
+    "refs": [
+     "VI.1",
+     "VI.5"
+    ]
+   },
+   {
+    "q": "Attribution was 14/14. Isn't that suspiciously perfect?",
+    "who": "Skeptic",
+    "level": 3,
+    "review": true,
+    "answer": "It is 14/14 excluding one abstention, on modes that are structurally distinct, so the funnel was never asked to separate a confusable pair. We report the abstention rate (7%) and a retried abstention alongside accuracy because a stage that always answers can reach any accuracy. The stale-versus-corrupted tool schema pair is the obvious next test.",
+    "refs": [
+     "V-D.1",
+     "V-D.2"
+    ]
+   },
+   {
+    "q": "In the tool-misuse cell, what did 'Tier 3' actually do? Did you fine-tune?",
+    "who": "Practitioner",
+    "level": 3,
+    "answer": "The paper says the controller escalated once to Tier 3, as Table I prescribes, and tool errors fell to zero on the next tick. It does not describe the Tier 3 mechanism used in the harness.",
+    "refs": [
+     "V-D.2",
+     "T-I"
+    ],
+    "note": "Prepare this one from the harness before the talk. An instant fix after a 'fine-tune' will draw a follow-up about what the Tier 3 intervention really was."
+   },
+   {
+    "q": "The brittleness result is a power calculation, not an experiment. Why not show detection lag?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "Because the lag comparison depends on batch size and variance, while the power ratio does not: detecting a category with share s in the aggregate needs 1/s² times as many episodes, 25× at 20%. The absolute counts (about 4 versus 104 episodes) depend on a task-mix-dependent variance estimate, and the paper says so.",
+    "refs": [
+     "V-C.2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VI",
+  "title": "Limitations and Open Problems",
+  "pages": "5–6",
+  "paragraphs": [
+   "VI.1",
+   "VI.2",
+   "VI.3",
+   "VI.4",
+   "VI.5"
+  ],
+  "takeaway": "Small, injected-only evidence; judge error and serving precision matter; cost unmeasured; natural degradation, contract tooling and ownership are next.",
+  "brief": [
+   "Section VI has five labeled paragraphs, and it is where the paper is most candid. Evidence base: the four-condition comparison is one seed on one schedule, the replication covers two arms on three more seeds and a second vendor, and attribution rests on fifteen cycles. The results show the protocol runs end to end and illustrate the durability argument; they do not establish effect sizes. All degradation is injected, so the objection that injected drift just mirrors its own schedule stands. The undiagnosed baseline is simple, and an adaptive, diagnosis-based responder is needed to judge APIP's practical margin (§VI ¶1).",
+   "Measurement: two contract metrics rely on an LLM judge. Independence from the backbone is enforced and claims are scored one at a time behind a recall-oriented pre-filter, but judge error is a bounded unknown. Susceptibility to stale-corpus drift also varies a lot across models: policy-fact statement rate ranged from 3.3% to 37.5% across the backbones tested. Thresholds therefore have to be calibrated per deployment, which is what the contract is for (§VI ¶2).",
+   "Reproducibility is the longest paragraph and the most likely source of pointed questions. Contract, mapping table and model names are pinned in every manifest, and the mapping table's SHA-256 prefix (efe349e92d04af62) is printed. The harness, artifacts and traces are not public. The hosted backbone was deprecated on 2026-09-03, one day after the reported cells ran, and its successor exhausted the step budget on every episode. The same weights from another vendor reproduced the drift at fp8 on every seed, while at 4-bit the agent stated no policy facts and no cycle opened, so serving precision is part of the pinned configuration. Two provenance notes are disclosed: one tick in seed 22's APIP arm scored one episode instead of five, and a controller horizon defect mislabeled resolved-but-still-observing cycles as timeout. Those were re-scored from stored snapshots with the controller's own exit rule, and the original labels are kept beside them (§VI ¶3).",
+   "Operational cost is not measured; it grows with fleet size, and large, fast-changing fleets will need lighter contract templates and tooling (§VI ¶4). Open problems: naturally occurring degradation first, with CoffeeBench specified but not run (a 90-day horizon that resists truncation and a replication cost about ten times the budget), which is also where the recalibrated exit becomes necessary. Further open problems are contract authoring across ML engineering, product and legal; attribution at scale, since step-level methods reach at most 36.2% on Who&When; and an ownership model to replace the manager–HR pairing a PIP assumes (§VI ¶5)."
+  ],
+  "questions": [
+   {
+    "q": "Your harness isn't public. How can anyone reproduce this?",
+    "who": "Researcher",
+    "level": 3,
+    "answer": "Today they can't fully, and the paper says so. What we did is pin everything that can be pinned (contract, mapping table, model names, serving precision) and print the mapping-table hash so that any later release can be checked against this paper.",
+    "refs": [
+     "VI.3"
+    ],
+    "note": "Know your answer on a future release before the talk. The camera-ready deliberately withdrew release claims, so do not promise a date on stage unless it has been approved."
+   },
+   {
+    "q": "Your backbone was deprecated a day after the runs. What does that say about evaluating hosted agents at all?",
+    "who": "Researcher",
+    "level": 2,
+    "answer": "It says a hosted model is not a pinnable dependency, which is itself an argument for APIP-style contracts and records. The successor model failed every episode on the step budget, and the same weights at 4-bit stated no policy facts, so even quantization changes whether the failure appears. We now treat serving precision as part of the pinned configuration.",
+    "refs": [
+     "VI.3"
+    ]
+   },
+   {
+    "q": "How expensive is running APIP across a fleet of hundreds of agents?",
+    "who": "Practitioner",
+    "level": 2,
+    "review": true,
+    "answer": "We have not measured it, and we say so. The cost sits in writing contracts, running attribution and keeping per-cycle records, and it grows with fleet size. Large, fast-changing fleets will need lighter contract templates and tooling. The counter-argument is the drift cell, where the cheap responder spent four patch cycles and ended no better than doing nothing.",
+    "refs": [
+     "VI.4",
+     "V-B.4"
+    ]
+   },
+   {
+    "q": "How much do you trust the LLM judge? Did you validate it against humans?",
+    "who": "Statistician",
+    "level": 3,
+    "answer": "We enforce judge/backbone independence by construction and score one atomic claim at a time behind a recall-oriented pre-filter, and we call judge error a bounded unknown. The paper does not report a human agreement study.",
+    "refs": [
+     "VI.2"
+    ],
+    "note": "If you have any spot-check numbers from the harness, bring them; the paper has none."
+   },
+   {
+    "q": "You disclose a horizon defect and re-scored labels. How do we know the re-scoring wasn't favorable?",
+    "who": "Skeptic",
+    "level": 3,
+    "answer": "The re-scoring used the controller's own exit rule on stored snapshots, through a script that reproduces every live-recorded resolution, and the original labels are kept beside the re-scored ones. The re-scored cycles are also the ones we mark censored, not durable, so the correction does not upgrade any of them to a durable success.",
+    "refs": [
+     "VI.3",
+     "T-III"
+    ]
+   },
+   {
+    "q": "Why not run CoffeeBench, or some real production logs?",
+    "who": "Researcher",
+    "level": 2,
+    "review": true,
+    "answer": "CoffeeBench's 90-day horizon cannot be truncated without breaking comparability, and one replication exceeded our compute budget by an order of magnitude. Real production data would lack ground truth for scoring attribution. Natural degradation is the first item on our list, and it is where the recalibrated exit gets tested.",
+    "refs": [
+     "VI.5"
+    ]
+   },
+   {
+    "q": "Policy-fact statement rate from 3.3% to 37.5%: what does that mean for deployment?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "Models differ by an order of magnitude in how often they state policy facts at all, so the same stale corpus produces very different visible drift. A fixed threshold would be wrong for most models, so each deployment has to calibrate its own envelope, which is what the contract and calibration window are for.",
+    "refs": [
+     "VI.2",
+     "IV-A.2"
+    ]
+   },
+   {
+    "q": "Who owns an APIP in an organization?",
+    "who": "Governance",
+    "level": 2,
+    "answer": "That is an open problem we name directly: a human PIP works because a manager and HR own it jointly, and AI deployments have no such pairing. Without an ownership model, adoption will stall. Contract authoring likewise needs ML engineering, product and legal to agree up front.",
+    "refs": [
+     "VI.5"
+    ]
+   },
+   {
+    "q": "An open-source package (dedrift) already combines Benjamini–Hochberg with an effect-size gate for agent drift. And why not anytime-valid e-processes?",
+    "who": "Statistician",
+    "level": 3,
+    "related": true,
+    "answer": "Agreed that the pieces exist. dedrift uses a fixed effect threshold with no subgroups. Our combination is a kσ gate from the calibration window, BH across metric × subgroup tests, and per-group power floors. On e-processes: BH controls the false discovery rate across many tests at one decision point, while e-processes control error under continuous monitoring. They are complementary, and e-BH combines the two. Moving the trigger to an anytime-valid design is a reasonable next step.",
+    "refs": [
+     "IV-A.2",
+     "V-C.2"
+    ],
+    "note": "dedrift dates from Aug 2026. Related e-process work includes arXiv 2606.15474 and Agent Behavioral Contracts II (2608.12895)."
+   },
+   {
+    "q": "Hashing frozen decision rules is standard practice now. Why present it as a feature?",
+    "who": "Researcher",
+    "level": 2,
+    "related": true,
+    "answer": "We follow that practice rather than invent it. The point in APIP is where the hash lives: in every per-cycle governance record, so an auditor can link each remediation decision to the exact rules in force. A commit timestamp in our own repo is asserted by us, not attested by a third party, and we would say so.",
+    "refs": [
+     "IV-F.1",
+     "VI.3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VII",
+  "title": "Conclusion",
+  "pages": "6",
+  "paragraphs": [
+   "VII.1"
+  ],
+  "takeaway": "Score remediation by durable exit against the contract, not by intervention completion or speed.",
+  "brief": [
+   "The conclusion is one paragraph and restates the argument in its tightest form. APIP treats post-deployment remediation as a governed lifecycle (trigger, cause attribution, tiered intervention, bounded window, exit evaluation) and scores exit against the contract envelope rather than the intervention log. That one design choice is what lets the protocol catch an intervention that was done but incomplete, as in the partial-refresh pilot (§V-B ¶3).",
+   "It then states the audit property. The harness pins model names and, where available, serving precision, and hashes the frozen mapping table into every run manifest, so an auditor with access to the runs can check that the analysis was not fitted afterward. Note the careful wording, 'with access to the runs'; it matches the reproducibility paragraph's admission that the harness is not public (§VI ¶3).",
+   "The empirical headline is repeated with its caveat attached. In the primary drift cell the undiagnosed responder patched four times, regressed three times and finished no better than no action while scoring higher on per-cycle TTR. The evidence is one seed for the four-condition comparison and three more seeds for two of its arms, but it shows how a scorecard that rewards speed without durability can prefer the wrong responder.",
+   "The closing sentence names the next step, testing against stronger baselines and naturally occurring degradation. Use the same order to close the talk: problem, protocol, the TTR trap, honest scope, next step."
+  ],
+  "questions": [
+   {
+    "q": "If I take one thing back to my team, what should it be?",
+    "who": "Practitioner",
+    "level": 1,
+    "answer": "Stop scoring fixes by time-to-resolution alone. Score them by whether the agent stays back inside its contract envelope over an observation window. In our drift cell the fastest responder was the worst one.",
+    "refs": [
+     "VII.1",
+     "V-B.5"
+    ]
+   },
+   {
+    "q": "Can I adopt part of APIP without the whole lifecycle?",
+    "who": "Practitioner",
+    "level": 2,
+    "answer": "Yes. The two pieces with the most value on their own are the exit rule (resolved only after an observation window, with regressed as a named outcome) and the two-gate trigger, which stops cycles opening on noise. Attribution before intervention is the next one to add.",
+    "refs": [
+     "IV-E.1",
+     "IV-A.2",
+     "IV-B.1"
+    ],
+    "note": "A practical recommendation, not a claim the paper makes."
+   },
+   {
+    "q": "What would change your mind about the durability argument?",
+    "who": "Skeptic",
+    "level": 3,
+    "answer": "An adaptive, diagnosis-based baseline that matches APIP's durability at lower cost, or naturally occurring degradation where durable exit and TTR agree. Either would weaken the claim that the scoring rule, rather than the specific protocol, is what matters.",
+    "refs": [
+     "VI.1",
+     "VII.1"
+    ]
+   },
+   {
+    "q": "What are you doing next?",
+    "who": "Researcher",
+    "level": 1,
+    "answer": "Stronger baselines (an adaptive, diagnosis-based responder), naturally occurring degradation, a confusable failure-mode pair such as stale versus corrupted tool schemas, and tooling for contract authoring.",
+    "refs": [
+     "VII.1",
+     "VI.5",
+     "V-D.2"
+    ]
+   },
+   {
+    "q": "Does APIP require humans in the loop, or could an agent run its own APIP?",
+    "who": "Researcher",
+    "level": 3,
+    "answer": "As designed, operators impose and implement the plan, because an agent cannot self-direct improvement, and the contract includes human review points. Automating parts of it, as the controller does in the experiments, is possible, but the governance record is meant for people.",
+    "refs": [
+     "II-B.1",
+     "IV-A.1"
+    ]
+   },
+   {
+    "q": "A practitioner runbook (Converra) already says an incident is resolved only when it stops recurring, with states like Verified and Regressed. Isn't your scoring point already known?",
+    "who": "Skeptic",
+    "level": 3,
+    "related": true,
+    "answer": "It's good to see practitioners reaching the same idea independently. The runbook counts a fix as verified after 15 conversations with no recurrence. What it doesn't do is compare strategies or show that time-to-resolution ranks them wrongly. Our contribution is the demonstration: the patcher that looked four times faster regressed three times and finished no better than no action. The general warning that mean time-to-recovery misleads is older still, from site reliability engineering.",
+    "refs": [
+     "V-B.5",
+     "IV-E.1",
+     "T-II"
+    ],
+    "note": "Converra blog, 2026-10-14. Older context: Courtney Nash's VOID report on MTTR."
+   },
+   {
+    "q": "Salesforce already said fixing an agent 'plays out like a performance improvement plan.' Is the HR framing yours?",
+    "who": "Governance",
+    "level": 2,
+    "related": true,
+    "answer": "The metaphor is in the air, and Salesforce used it in marketing in April 2026. We don't claim the metaphor. We claim the operational structure behind it: a contract, a statistically gated trigger, diagnosis before the fix, a bounded window, and scored exits. Gartner's prediction that 40% of enterprises will demote or decommission agents by 2027 suggests 'retired' is a real outcome teams will need to record.",
+    "refs": [
+     "II-B.1",
+     "IV-E.1"
+    ]
+   },
+   {
+    "q": "Honestly, what is novel here? Each piece seems to exist somewhere.",
+    "who": "Skeptic",
+    "level": 3,
+    "related": true,
+    "answer": "Each piece has precedent, and we say so. Two things are new. First, the governed whole: contract, trigger, attribution that selects a fix tier, window and scored exit, with an auditable record. A December 2026 survey of 55 attribution papers still treats the link from failure category to fix as open. Second, the demonstration that scoring by speed picks the wrong responder.",
+    "refs": [
+     "I.4",
+     "I.5",
+     "V-B.5"
+    ],
+    "note": "Survey: Wang et al., arXiv 2612.05702 (2026-12-03)."
+   },
+   {
+    "q": "Won't vendors just add a 'fix verified' timer next quarter and make this moot?",
+    "who": "Practitioner",
+    "level": 2,
+    "related": true,
+    "answer": "I hope they do. That would mean the scoring argument won. A timer alone is not the whole protocol, though: you still need a contract to measure against, a false-alarm-controlled trigger, attribution before the fix, and outcomes such as recalibrated that keep re-baselining from counting as success. The paper's job is to argue that these belong in the standard.",
+    "refs": [
+     "IV-E.1",
+     "IV-A.2",
+     "VII.1"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "FRONT",
+  "title": "Title, Abstract, and AI Declaration (front and back matter)",
+  "pages": "1, 6",
+  "paragraphs": [
+   "ABS.1",
+   "AID.1"
+  ],
+  "takeaway": "The abstract is the talk in miniature; the AI declaration will draw questions at an agentic-AI conference.",
+  "brief": [
+   "The title, 'Your Agent is Underperforming: The Case for Agent Performance Improvement Plans', is meant to provoke and to signal the HR analogy right away. Be ready for a light joke about it in the first question.",
+   "The abstract compresses the whole paper into one paragraph: the gap (no standard response to post-deployment degradation), the proposal (APIP and its five components), the evaluation (τ²-bench and ChatDev with injected failures), the headline (only APIP and the oracle exited durably in the primary drift cell; undiagnosed patched four times, regressed three times and timed out while looking better on TTR), the replication (three seeds and a second vendor; APIP regressed less on every seed and ended resolved, late, on two of three), attribution (14 of 15 cycles attributed, all correct), the first live escalation, and the conclusion to score by durable return to contract.",
+   "The AI declaration says the framework originated with the authors and was developed in dialogue with Claude, which was also used for editing and drafting, for condensing a longer manuscript, for developing the simulation testbed that produced the results, and for assembling Table II. The authors reviewed and revised everything and take full responsibility; no AI system generated references. At a conference on agentic AI, expect a question on how far the testbed itself was AI-built."
+  ],
+  "questions": [
+   {
+    "q": "Your AI declaration says Claude developed the simulation testbed. How do you know the harness is correct?",
+    "who": "Skeptic",
+    "level": 3,
+    "answer": "The authors reviewed and revised all of it and take responsibility. Concretely, the harness has tests, including one that enforces the APIP condition never branches on injected ground truth, ground truth is quarantined from the controller, and the re-scoring script reproduces every live-recorded resolution.",
+    "refs": [
+     "AID.1",
+     "V-A.2",
+     "VI.3"
+    ],
+    "note": "Have one or two concrete examples of how you checked the harness, beyond what is in the paper."
+   },
+   {
+    "q": "Can you give the one-sentence version of the paper?",
+    "who": "Researcher",
+    "level": 1,
+    "answer": "When an agent degrades in production, run a contract-governed plan with diagnosis, a tiered fix and a bounded window, and score it by whether the agent stays fixed, because the fastest fix in our drift experiment was the worst one.",
+    "refs": [
+     "ABS.1",
+     "VII.1"
+    ]
+   },
+   {
+    "q": "Is 'Your Agent is Underperforming' meant seriously?",
+    "who": "Practitioner",
+    "level": 1,
+    "answer": "Half seriously. Agents do underperform after deployment, and the HR plan is a structure most organizations already understand. The paper keeps the structure and drops the punitive part.",
+    "refs": [
+     "II-B.1"
+    ]
+   },
+   {
+    "q": "The abstract says the evidence is small. Why present it as a full paper?",
+    "who": "Skeptic",
+    "level": 2,
+    "review": true,
+    "answer": "The contribution is the protocol and the scoring rule, shown running end to end in two live environments with a pre-registered replication. The evidence illustrates the durability argument; it is not meant to establish effect sizes, and the paper says so in the abstract, Section VI and the conclusion.",
+    "refs": [
+     "ABS.1",
+     "VI.1"
+    ]
+   },
+   {
+    "q": "Did any AI write the references?",
+    "who": "Governance",
+    "level": 1,
+    "review": true,
+    "answer": "No. The declaration says no AI system generated references. Several are 2026 arXiv preprints, which a reviewer asked us to double-check before camera-ready.",
+    "refs": [
+     "AID.1"
+    ],
+    "note": "Confirm you re-checked the 2026 arXiv references (refs 10, 11, 12, 17, 20) before the talk."
+   }
+  ]
+ }
 ]
